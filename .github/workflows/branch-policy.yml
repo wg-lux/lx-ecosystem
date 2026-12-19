@@ -1,0 +1,12 @@
+name: Branch policy
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  branch-policy:
+    uses: ./.github/workflows/reusable-branch-policy.yml

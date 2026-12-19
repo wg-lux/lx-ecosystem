@@ -1,0 +1,10 @@
+nav:
+  - index.md
+  - getting-started.md
+  - architecture.md
+  - Components: components
+  - Workshops: workshops
+  - Publications: publications
+  - ai-development.md
+  - Maintenance: maintenance
+  - contributing.md

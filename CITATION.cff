@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: >-
+  If you use the lx ecosystem in published work, please cite the ecosystem release
+  you used, and the specific components where relevant (each has its own CITATION.cff).
+title: "lx ecosystem: open software for structured clinical documentation, de-identification and AI in endoscopy"
+type: software
+authors:
+  - family-names: Lux
+    given-names: Thomas J.
+  - name: wg-lux contributors
+repository-code: "https://github.com/wg-lux/lx-ecosystem"
+url: "https://wg-lux.github.io/lx-ecosystem/"
+license: MIT
+version: "2026.12.0"
+keywords:
+  - endoscopy
+  - clinical documentation
+  - de-identification
+  - medical imaging
+  - machine learning

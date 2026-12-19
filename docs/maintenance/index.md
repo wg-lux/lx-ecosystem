@@ -1,0 +1,30 @@
+# Quality management
+
+Quality management for the ecosystem rests on four mechanisms, each defined once
+in the hub and applied to every component:
+
+| Mechanism | Defined in | Details |
+|---|---|---|
+| Shared standards (branching, security policy, workflow callers, Dependabot config) | `standards/`, `scripts/lx_eco.py` | [Quality and CI](quality.md) |
+| Reusable CI and security workflows | `.github/workflows/reusable-*.yml` | [Quality and CI](quality.md), [Security](security.md) |
+| Automated dependency updates | generated `dependabot.yml`, lockfile maintenance | [Dependencies](dependencies.md) |
+| Weekly health report | `health.yml`, `lx-eco report` | [Recurring tasks](recurring-tasks.md) |
+
+Ecosystem releases bind it together: a release is only cut when every pin is a
+tagged component release and the health report shows no critical or high
+alerts. See [Releases](releases.md).
+
+## Current state (2026-12-19)
+
+The first run of the tooling found:
+
+- No component has `security.yml` yet, and only lx-data-models has a
+  `SECURITY.md`.
+- `BRANCHING.md` is identical in five components. luxnix has a diverged copy;
+  lx-ai, lx-annotate and lx-report-parser have none.
+- lx-anonymizer, lx-ai and lx-annotate have commits on `main` after their
+  latest release tag, which BRANCHING.md does not allow.
+- lx-report-generator, lx-report-parser and lx-terminology-editor have no
+  license.
+- Organization defaults: Dependabot alerts and secret scanning are off for new
+  repositories, and 2FA is not required.

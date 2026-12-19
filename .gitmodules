@@ -1,0 +1,45 @@
+[submodule "components/lx-data-models"]
+	path = components/lx-data-models
+	url = https://github.com/wg-lux/lx-data-models.git
+	branch = main
+	shallow = true
+[submodule "components/lx-anonymizer"]
+	path = components/lx-anonymizer
+	url = https://github.com/wg-lux/lx-anonymizer.git
+	branch = main
+	shallow = true
+[submodule "components/lx-report-generator"]
+	path = components/lx-report-generator
+	url = https://github.com/wg-lux/lx-report-generator.git
+	branch = main
+	shallow = true
+[submodule "components/lx-report-parser"]
+	path = components/lx-report-parser
+	url = https://github.com/wg-lux/lx-report-parser.git
+	branch = init
+	shallow = true
+[submodule "components/lx-terminology-editor"]
+	path = components/lx-terminology-editor
+	url = https://github.com/wg-lux/lx-terminology-editor.git
+	branch = main
+	shallow = true
+[submodule "components/endoreg-db"]
+	path = components/endoreg-db
+	url = https://github.com/wg-lux/endoreg-db.git
+	branch = main
+	shallow = true
+[submodule "components/lx-ai"]
+	path = components/lx-ai
+	url = https://github.com/wg-lux/lx-ai.git
+	branch = main
+	shallow = true
+[submodule "components/lx-annotate"]
+	path = components/lx-annotate
+	url = https://github.com/wg-lux/lx-annotate.git
+	branch = main
+	shallow = true
+[submodule "components/luxnix"]
+	path = components/luxnix
+	url = https://github.com/wg-lux/luxnix.git
+	branch = main
+	shallow = true

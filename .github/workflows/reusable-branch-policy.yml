@@ -1,0 +1,35 @@
+# Enforces BRANCHING.md: pull requests to main must come from prototype,
+# release/*, hotfix/* or dependabot/* branches of the same repository.
+name: Branch policy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      allowed-sources:
+        description: Space-separated shell patterns for allowed head branches.
+        type: string
+        default: "prototype release/* hotfix/* dependabot/*"
+
+permissions: {}
+
+jobs:
+  source-branch:
+    name: Allowed source branch for main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check source branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          ALLOWED: ${{ inputs.allowed-sources }}
+        run: |
+          if [ "$HEAD_REPO" = "$BASE_REPO" ]; then
+            for pattern in $ALLOWED; do
+              # shellcheck disable=SC2254
+              case "$HEAD_REF" in $pattern) exit 0 ;; esac
+            done
+          fi
+          echo "::error::Pull requests to main must come from one of: $ALLOWED (in this repository). Target prototype instead; see BRANCHING.md."
+          exit 1

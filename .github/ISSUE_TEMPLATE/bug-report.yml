@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in the ecosystem does not work as documented.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Never paste patient data, credentials or tokens**, not even
+        in logs or screenshots. Maintainers may move the issue to the component it belongs to.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Where did the problem occur? (kept in sync with ecosystem.yml)
+      options:
+        - not sure
+        - lx-ecosystem (documentation, workshops, hub)
+        - lx-data-models
+        - lx-anonymizer
+        - lx-report-generator
+        - lx-report-parser
+        - lx-terminology-editor
+        - endoreg-db
+        - lx-ai
+        - lx-annotate
+        - luxnix
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Ecosystem release (e.g. v2026.12.0) or component version / commit.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output (redacted)
+      render: shell
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, deployment (luxnix / devenv / pip), Python version, GPU if relevant.

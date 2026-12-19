@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/wg-lux/lx-ecosystem/discussions
+    about: Ask how to use the ecosystem, share what you built, or discuss ideas.
+  - name: Report a security vulnerability
+    url: https://github.com/wg-lux/lx-ecosystem/security/advisories/new
+    about: Please report vulnerabilities privately, never in a public issue.

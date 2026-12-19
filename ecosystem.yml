@@ -1,0 +1,110 @@
+# Single source of truth for the lx ecosystem.
+#
+# Everything else in this repository is derived from or checked against this file:
+#   - the git submodules under components/          (scripts/lx_eco.py sync)
+#   - the component pages of the documentation      (scripts/lx_eco.py docs)
+#   - each component's .github/dependabot.yml       (scripts/lx_eco.py dependabot)
+#   - the weekly health and vulnerability report    (scripts/lx_eco.py report)
+#
+# Run `scripts/lx_eco.py check` after editing. CI runs it on every pull request.
+
+org: wg-lux
+hub: lx-ecosystem
+
+defaults:
+  # Branch that holds released code. Submodules track it, so Dependabot's
+  # gitsubmodule updates only ever propose released commits (see BRANCHING.md).
+  track: main
+  # Branch that version updates target (BRANCHING.md: everyday changes go to prototype).
+  target_branch: prototype
+  timezone: Europe/Berlin
+
+# Layers, bottom to top. A component may only depend on components in the same
+# or a lower layer; `check` enforces this.
+layers:
+  - foundation    # shared data contracts
+  - services      # reusable building blocks
+  - platform      # the core database and API
+  - applications  # what end users run
+  - infrastructure
+
+components:
+  - name: lx-data-models
+    package: lx-dtypes
+    layer: foundation
+    languages: [python, rust]
+    summary: Typed clinical data models, terminology knowledge bases and interoperability contracts (FHIR) shared by every other component.
+    depends_on: []
+
+  - name: lx-anonymizer
+    package: lx-anonymizer
+    layer: services
+    languages: [python, rust]
+    summary: De-identification of reports, endoscopy video and DICOM, with OCR/LLM-assisted PHI detection.
+    depends_on: [lx-data-models]
+
+  - name: lx-report-generator
+    package: lx-report-generator
+    layer: services
+    languages: [rust]
+    summary: Rust PDF renderer that produces structured clinical reports from typed payloads.
+    depends_on: []
+
+  - name: lx-report-parser
+    package: lx-report-parser
+    layer: services
+    languages: [python, rust]
+    track: init          # no main branch yet; switch to main once it follows BRANCHING.md
+    summary: LLM-backed parser that extracts lx-data-models concepts from free-text reports.
+    depends_on: [lx-data-models]
+
+  - name: lx-terminology-editor
+    package: lx-terminology-editor
+    layer: services
+    languages: [python, javascript]
+    summary: Editor for terminology knowledge-base modules built on lx-data-models.
+    depends_on: [lx-data-models]
+
+  - name: endoreg-db
+    package: endoreg-db
+    layer: platform
+    languages: [python, rust]
+    summary: Django data layer and API of the endoscopy registry; imports, stores and processes examinations, media and model outputs.
+    # endoreg-db also depends on the lx-ai-core package; its repository is not
+    # in this manifest yet (open question, see docs/architecture.md).
+    depends_on: [lx-data-models, lx-anonymizer, lx-report-generator]
+
+  - name: lx-ai
+    package: lx-ai
+    layer: applications
+    languages: [python]
+    summary: Training and inference of AI models on data managed by endoreg-db.
+    depends_on: [endoreg-db, lx-data-models]
+
+  - name: lx-annotate
+    package: lx-annotate
+    layer: applications
+    languages: [python, typescript]
+    summary: Reporting and annotation platform (Django + Vue) for reviewing and correcting model output.
+    depends_on: [endoreg-db, lx-anonymizer, lx-data-models]
+
+  - name: luxnix
+    package: lx-administration
+    layer: infrastructure
+    languages: [nix, python]
+    summary: NixOS fleet configuration and deployment of the ecosystem on clinic hardware.
+    depends_on: [lx-annotate]
+
+# Repositories that are related but intentionally not submodules. Listed so that
+# reports and docs can mention them and so triage decisions are recorded.
+candidates:
+  - name: lx-active-learning
+    reason: Private; a public hub cannot expose it as a usable submodule. Decide on visibility first.
+  - name: endo-api
+    reason: Example Django project on endoreg-db; possibly a workshop starter instead of a component.
+  - name: lx-file-server
+    reason: Private, last pushed 2025-04; unclear if still deployed.
+  - name: lx-yolon
+    reason: Private polyp-detection model; may belong to lx-ai.
+  - name: endoreg-usb-encrypter
+    reason: Referenced by luxnix; decide whether it is maintained.

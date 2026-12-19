@@ -1,0 +1,17 @@
+name: Lockfile maintenance
+
+on:
+  schedule:
+    - cron: "0 5 1 * *" # monthly
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  update:
+    uses: ./.github/workflows/reusable-lockfile-maintenance.yml
+    permissions:
+      contents: write
+      pull-requests: write
+    secrets:
+      token: ${{ secrets.ECOSYSTEM_BOT_TOKEN }}

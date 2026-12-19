@@ -1,0 +1,34 @@
+[project]
+name = "lx-ecosystem"
+version = "2026.12.0"
+description = "Hub of the wg-lux lx ecosystem: documentation, standards, workshops and maintenance tooling."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pyyaml>=6.0.5",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.8.3",
+    "mkdocs-awesome-nav>=3.3.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["components"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+addopts = "-q"

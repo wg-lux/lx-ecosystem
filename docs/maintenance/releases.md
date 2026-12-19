@@ -1,0 +1,27 @@
+# Ecosystem releases
+
+Components release independently, following BRANCHING.md. The hub releases a
+**tested combination** of component versions with calendar versioning:
+`vYYYY.MM.N` (for example `v2026.12.0`, then `v2026.12.1` for a patch).
+
+## When
+
+- Before every workshop and publication (they reference a hub release).
+- Monthly, if any pin changed.
+- After a security fix in any component (patch release).
+
+## Checklist
+
+1. `prototype` contains the pin updates you want (merged Dependabot submodule
+   PRs or `lx-eco sync`).
+2. `lx-eco status --strict` passes: every pin is the latest **tagged** release,
+   or a deliberate exception noted in the release notes.
+3. `lx-eco audit --fail-on high` passes for all components.
+4. Docs build (`ci:docs`), and workshop material for the release has been run
+   through once.
+5. Update `version` in `pyproject.toml` and `CITATION.cff`, and add release notes
+   listing every component version (copy the `lx-eco status` table).
+6. Release PR `prototype` → `main` (merge commit), tag `vYYYY.MM.N`, publish a
+   GitHub release.
+7. Zenodo archives the release and assigns a DOI (enable the GitHub integration
+   for `wg-lux/lx-ecosystem` once). Add the DOI badge to the README.

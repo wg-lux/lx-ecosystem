@@ -1,0 +1,53 @@
+# Updates the lockfiles Dependabot does not handle (flake.lock, devenv.lock) and
+# opens one pull request against prototype.
+#
+# Pull requests opened with GITHUB_TOKEN do not trigger other workflows. Pass a
+# GitHub App or bot token as `token` so CI runs on the update.
+name: Lockfile maintenance (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        type: string
+        default: prototype
+    secrets:
+      token:
+        required: false
+
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base }}
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Update flake.lock
+        if: hashFiles('flake.lock') != ''
+        run: nix flake update
+      - name: Update devenv.lock
+        if: hashFiles('devenv.lock') != ''
+        run: |
+          rev=$(jq -er '.nodes.devenv.locked.rev' devenv.lock)
+          nix profile add "github:cachix/devenv/$rev"
+          devenv update
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ secrets.token || github.token }}
+          base: ${{ inputs.base }}
+          branch: chore/lockfile-maintenance
+          commit-message: "chore: update Nix and devenv lockfiles"
+          title: "chore: update Nix and devenv lockfiles"
+          labels: dependencies
+          body: |
+            Automated update of `flake.lock` / `devenv.lock`.
+
+            Review the input changes, check that CI passes, then merge into `${{ inputs.base }}`.

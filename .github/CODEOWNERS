@@ -1,0 +1,7 @@
+# Replace with a maintainers team (e.g. @wg-lux/maintainers) once it exists.
+*                    @Maddonix
+
+# Changes here reach every component repository; require a second look.
+/standards/          @Maddonix
+/.github/workflows/  @Maddonix
+/ecosystem.yml       @Maddonix

@@ -1,0 +1,39 @@
+# Weekly ecosystem health report: open vulnerability alerts, security settings,
+# branch protection, failing workflows, stale Dependabot PRs, hub pins and
+# standards drift across all components. Result: the pinned issue labelled
+# `ecosystem-health` in this repository.
+#
+# Requires the ECOSYSTEM_TOKEN secret (see docs/maintenance/security.md). Without
+# it the report still runs, but alert counts and settings show as n/a.
+name: Ecosystem health
+
+on:
+  schedule:
+    - cron: "30 5 * * 1" # Mondays, after Dependabot's 05:00 run
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true # pinned checkouts are needed for the standards drift check
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Build and publish the report
+        env:
+          GH_TOKEN: ${{ secrets.ECOSYSTEM_TOKEN || github.token }}
+        run: uv run --no-sync python scripts/lx_eco.py report --output report.md --publish
+      - name: Job summary
+        if: always()
+        run: if [ -f report.md ]; then cat report.md >> "$GITHUB_STEP_SUMMARY"; fi

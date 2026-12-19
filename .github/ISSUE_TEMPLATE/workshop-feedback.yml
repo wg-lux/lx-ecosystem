@@ -1,0 +1,34 @@
+name: Workshop feedback
+description: Tell us how a workshop or tutorial went.
+labels: [feedback, workshop]
+body:
+  - type: input
+    id: workshop
+    attributes:
+      label: Workshop
+      description: Name or folder under workshops/ (e.g. 2027-03-annotation-basics).
+    validations:
+      required: true
+  - type: dropdown
+    id: rating
+    attributes:
+      label: Overall, the workshop was
+      options:
+        - Very useful
+        - Useful
+        - Somewhat useful
+        - Not useful
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked well?
+  - type: textarea
+    id: improve
+    attributes:
+      label: What should we improve?
+  - type: textarea
+    id: blockers
+    attributes:
+      label: Where did you get stuck? (setup, a specific exercise, ...)
