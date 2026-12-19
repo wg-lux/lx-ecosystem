@@ -11,6 +11,7 @@ improvements made in the hub reach every component on its next run.
 |---|---|---|
 | `reusable-security.yml` | **every component** (via `standards/workflows/security.yml`) | dependency review, OSV-Scanner, TruffleHog, zizmor, actionlint, CodeQL, Scorecard |
 | `reusable-branch-policy.yml` | every component (via `standards/workflows/branch-policy.yml`) | PRs to `main` only from `prototype`, `release/*`, `hotfix/*`, `dependabot/*` |
+| `reusable-promote.yml` | every component (via `standards/workflows/promote.yml`) | daily fast-forward of `main` to the newest green `prototype` commit; no builds, no releases ([[promotion\|Daily promotion]]) |
 | `reusable-devenv.yml` | components with `ci:*` devenv tasks | Nix + devenv cache, runs the tasks you name |
 | `reusable-python.yml` | uv projects without devenv CI | `uv lock --check`, ruff, pyright, pytest |
 | `reusable-rust.yml` | Rust crates | rustfmt, clippy `-D warnings`, tests, cargo-deny |

@@ -836,6 +836,7 @@ STANDARD_FILES: tuple[tuple[str, str, bool], ...] = (
     ("SECURITY.md", "SECURITY.md", True),
     ("workflows/branch-policy.yml", ".github/workflows/branch-policy.yml", False),
     ("workflows/security.yml", ".github/workflows/security.yml", False),
+    ("workflows/promote.yml", ".github/workflows/promote.yml", False),
 )
 
 
