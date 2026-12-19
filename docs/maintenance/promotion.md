@@ -17,12 +17,16 @@ The policy is in BRANCHING.md; the decision is
 
 A run:
 
-1. Compares `main` with `prototype`. Nothing to do if `main` is up to date. If
-   `main` has commits `prototype` lacks (an unmerged hotfix), it fails with an
-   error and changes nothing.
+1. Compares `main` with `prototype`. Nothing to do if they are identical. If
+   `main` has commits `prototype` lacks (an unmerged hotfix or release merge
+   commit), it fails with an error and changes nothing, even when `prototype`
+   has nothing new.
 2. Walks the newest 30 `prototype` commits and picks the first whose check runs
    and commit statuses have all finished successfully (skipped and neutral
-   count as success). Commits with no check runs are never promoted.
+   count as success). Commits with no check runs are never promoted. If the
+   repository variable `LX_PROMOTE_REQUIRED_CHECKS` lists check names (one per
+   line, for example the main CI jobs), each must be present and successful,
+   so a commit whose CI has not started yet is not mistaken for a green one.
 3. Moves the `main` ref to that commit with a fast-forward-only API call.
 
 It has no checkout, build or test step, so a run costs seconds. It never edits
@@ -57,15 +61,27 @@ drop `main` from the `push` triggers of test workflows, and keep heavy jobs
    app can be reused if it has these permissions.
 2. Add the organization variable `LX_PROMOTE_APP_ID` and the organization
    secret `LX_PROMOTE_APP_PRIVATE_KEY`, limited to those repositories.
-3. In each repository's ruleset or branch protection for `main`, add the app
-   to the bypass list for "Require a pull request". Keep force pushes and
-   deletion blocked for everyone; the app only fast-forwards.
+3. Protect `main` with two rulesets:
+   - **main: pull requests and checks**: require a pull request and the
+     required status checks (including `branch-policy / Allowed source branch
+     for main`). Add the app to this ruleset's bypass list. The bypass is
+     needed for the checks too: `branch-policy` runs only on pull requests,
+     so a promoted `prototype` commit never has it.
+   - **main: history**: block force pushes and deletion, with **no** bypass.
+     The app only fast-forwards, so it never needs this one.
+
+   Classic branch protection cannot express this (its bypass only covers the
+   pull request rule), so use rulesets.
 4. Roll out the caller: `lx-eco standards --diff`, then `--write`, and open a
-   `chore/standards` pull request against `prototype` in each component. The
-   schedule only runs from the default branch, so the caller becomes active
-   once it reaches `main` (through a release pull request, or the first run by
-   hand).
-5. Run the workflow by hand with dry run on, check the job summary, then let
+   `chore/standards` pull request against `prototype` in each component.
+4. Bootstrap once per component. Scheduled and manual runs both need the
+   caller on the default branch, so `main` must catch up with `prototype` one
+   last time by hand. Either fast-forward it as an admin
+   (`git push origin origin/prototype:main`, which keeps both branches
+   identical), or merge a `prototype` → `main` pull request with a merge
+   commit and then merge `main` back into `prototype`; otherwise the first
+   promotion stops because `main` has the merge commit.
+6. Run the workflow by hand with dry run on, check the job summary, then let
    the schedule take over.
 
 Until `LX_PROMOTE_APP_ID` is set, scheduled runs are skipped, so the caller can
@@ -76,4 +92,15 @@ be rolled out before the app exists.
 A component that must keep `main` release-only (for example because a
 deployment follows the branch) adds
 `skip_standards: [.github/workflows/promote.yml]` to its entry in
-`ecosystem.yml`, with the reason in a comment.
+`ecosystem.yml`, with the reason in a comment, **and** deletes
+`.github/workflows/promote.yml` from its default branch (or disables the
+workflow in the Actions tab). `skip_standards` alone only stops the hub from
+managing the file; an installed caller keeps running. Also remove the
+repository from the app's installation.
+
+## Key scope
+
+All components share one app and one private key. A workflow that can read
+the key in one repository can mint tokens for every repository the app is
+installed on. Keep the secret's repository access and the app's installation
+to the same, minimal list, and keep the caller pinned (above).

@@ -62,7 +62,9 @@ Releases are deliberate and rare; a merge or a promotion never triggers one.
 3. Tag the release commit on `main` as `v<X.Y.Z>`. The tag must match the
    package version. Never move or reuse a published tag.
 4. The tag (or the GitHub release for it) starts the repository's publish
-   workflow, which builds and uploads the wheel. Nothing else publishes.
+   workflow, if it has one, following its release instructions (the hub
+   publishes a GitHub release and Zenodo archive instead of a wheel). Nothing
+   else publishes.
 5. Only after a `release/<X.Y.Z>` pull request: merge `main` back into
    `prototype`, so the next promotion can fast-forward.
 

@@ -41,8 +41,9 @@ and without turning every update into a version bump and PyPI release.
 - Hotfixes must be merged back into `prototype` straight away, or the next
   promotion stops.
 - The hub's submodules track `main`, so Dependabot `gitsubmodule` updates can
-  now propose untagged commits. `lx-eco status --strict` in the hub release
-  checklist still requires tagged pins; replacing Dependabot for submodules
+  now propose untagged commits. The hub release checklist requires tagged
+  pins, but `lx-eco status --strict` does not yet reject an untagged pin of a
+  component that has no release tags at all; make it do so. Replacing Dependabot for submodules
   with a scheduled `lx-eco sync --pin latest-tag` is a follow-up. This
   supersedes the "keep `main` release-only" consequence of
   [[0001-hub-repository-with-submodules|ADR 0001]].
