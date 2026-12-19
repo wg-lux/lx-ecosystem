@@ -1,4 +1,6 @@
-# Dependencies
+---
+title: "Dependencies"
+---
 
 ## Dependabot policy
 

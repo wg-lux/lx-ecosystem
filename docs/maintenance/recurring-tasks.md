@@ -1,4 +1,6 @@
-# Recurring tasks
+---
+title: "Recurring tasks"
+---
 
 Automation produces the work; people review it. Every task names who does it
 and where the input comes from.
@@ -21,13 +23,13 @@ and where the input comes from.
 | weekly (Mon) | Work through the health issue: alerts, failing workflows, stale PRs | `ecosystem-health` issue | 30 min |
 | weekly (Mon) | Review and merge Dependabot PRs into `prototype` | PR list filtered by `dependencies` | 30 min |
 | weekly | Triage new issues and Discussions; transfer code issues to components | project board, *Triage* column | 20 min |
-| monthly | Ecosystem release if pins changed ([checklist](releases.md)) | `lx-eco status` | 1 h |
+| monthly | Ecosystem release if pins changed ([[releases\|checklist]]) | `lx-eco status` | 1 h |
 | monthly | Merge lockfile-maintenance PRs after CI | PRs | 15 min |
 | quarterly | Review standards (`standards/`), reusable workflows and action versions; roll out drift | `lx-eco standards` | 2 h |
 | quarterly | Review org members, outside collaborators, tokens, deploy keys, GitHub Apps | org settings | 30 min |
 | quarterly | Repository triage: archive unused repos, update `candidates` in `ecosystem.yml`, Graphify membership | org repo list | 30 min |
 | yearly | License and citation review; update CITATION.cff authors | | 1 h |
-| per workshop | Pin a hub release, dry-run the material, collect feedback via the issue form | [Workshops](../workshops/index.md) | |
+| per workshop | Pin a hub release, dry-run the material, collect feedback via the issue form | [[workshops/index\|Workshops]] | |
 
 ## Reminders
 

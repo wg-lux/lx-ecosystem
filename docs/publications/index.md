@@ -1,4 +1,6 @@
-# Publications
+---
+title: "Publications"
+---
 
 ## Citing the ecosystem
 

@@ -8,7 +8,7 @@
 Every command reads ecosystem.yml. GitHub access goes through the `gh` CLI, so
 local runs use your own login and CI runs use GH_TOKEN.
 
-  check       validate ecosystem.yml, .gitmodules and hub standards (offline, CI)
+  check       validate ecosystem.yml, .gitmodules, hub standards and the docs vault (CI)
   sync        add/update component submodules and pin them to release tags
   status      pinned version of every component vs. its latest release
   audit       vulnerability alerts, security settings and branch protection
@@ -17,7 +17,7 @@ local runs use your own login and CI runs use GH_TOKEN.
   standards   compare components with the canonical files in standards/
   dependabot  render .github/dependabot.yml for components (and the hub)
   settings    show or apply the recommended repository security settings
-  docs        generate the component pages of the documentation
+  docs        generate the component pages of the docs vault
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
@@ -311,6 +311,7 @@ def cmd_check(m: Manifest, root: Path, args: argparse.Namespace) -> int:
         errors.append(".github/dependabot.yml is out of date; run `scripts/lx_eco.py dependabot --hub --write`")
 
     errors.extend(check_issue_template(m, root / ".github" / "ISSUE_TEMPLATE" / "bug-report.yml"))
+    errors.extend(check_vault(root / "docs"))
 
     for e in errors:
         print(f"error: {e}")
@@ -963,10 +964,9 @@ def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> 
             '      time: "05:00"',
             f"      timezone: {timezone}",
         ]
-        if name != "gitsubmodule":
-            # Supply-chain hygiene: wait a week before adopting a new release.
-            # Security updates are not delayed by the cooldown.
-            lines += ["    cooldown:", "      default-days: 7"]
+        # Supply-chain hygiene: wait a week before adopting a new release (for
+        # gitsubmodule: a new component release). Security updates are not delayed.
+        lines += ["    cooldown:", "      default-days: 7"]
         lines += [
             "    open-pull-requests-limit: 5",
             "    labels: [dependencies]",
@@ -1114,47 +1114,331 @@ def dependency_mermaid(m: Manifest) -> str:
     return "\n".join(lines)
 
 
+# --------------------------------------------------------------------------- component docs import
+
+DOC_ASSET_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".pdf")
+# Labels may wrap across lines; targets may not.
+INLINE_TARGET = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
+FENCED_BLOCK = re.compile(r"(^(?:```|~~~).*?^(?:```|~~~)[^\n]*$)", re.M | re.S)
+
+
+def component_link(name: str, label: str | None = None, *, in_table: bool = False) -> str:
+    """Fully qualified wikilink to a component page (component docs reuse short names)."""
+    return f"[[components/{name}{'\\|' if in_table else '|'}{label or name}]]"
+
+
+def outside_code(text: str, fn: Any) -> str:
+    """Apply fn to the parts of a Markdown text that are not fenced code blocks."""
+    parts = FENCED_BLOCK.split(text)
+    return "".join(part if i % 2 else fn(part) for i, part in enumerate(parts))
+
+
+def convert_component_doc(
+    text: str,
+    m: Manifest,
+    c: Component,
+    rel: PurePosixPath,
+    ref: str,
+    pages: set[PurePosixPath],
+    asset_exists: Any = lambda _path: False,
+) -> tuple[str, str]:
+    """Turn a component's docs page into a vault page; return (page, title).
+
+    Relative links to other docs pages become fully qualified wikilinks, links to
+    files outside docs/ point to GitHub at the pinned commit, images stay relative
+    (they are copied along).
+    """
+    props, body = split_frontmatter(text)
+    props = dict(props or {})
+    title = props.get("title")
+    if not title:
+        match = re.search(r"^# (.+)$", body, re.M)
+        if match:
+            title = match.group(1).strip()
+            body = body[: match.start()] + body[match.end() :].lstrip("\n")
+        else:
+            title = rel.stem.replace("-", " ").replace("_", " ")
+    repo = f"https://github.com/{m.org}/{c.name}"
+    source = f"docs/{rel.as_posix()}"
+    props = {"title": str(title), **{k: v for k, v in props.items() if k != "title"}}
+    props.update({"component": c.name, "source": f"{repo}/blob/{ref}/{source}", "generated": True})
+    vault_dir = f"components/{c.name}/docs"
+    stems: dict[str, list[PurePosixPath]] = {}
+    for page in pages:
+        stems.setdefault(page.stem.lower(), []).append(page)
+
+    def wikilink(page: PurePosixPath, anchor: str, label: str, in_table: bool) -> str:
+        target = f"{vault_dir}/{page.with_suffix('').as_posix()}{anchor}"
+        return f"[[{target}{('\\|' if in_table else '|') + label if label else ''}]]"
+
+    def fix_part(part: str) -> str:
+        def in_table(match: re.Match[str]) -> bool:
+            start = part.rfind("\n", 0, match.start()) + 1
+            return part[start:].lstrip().startswith("|")
+
+        def inline(match: re.Match[str]) -> str:
+            bang, label, target = match.groups()
+            if re.match(r"^([a-z][a-z0-9+.-]*:|#|/)", target, re.I):
+                return match.group(0)
+            path, _, anchor = target.partition("#")
+            anchor = f"#{anchor}" if anchor else ""
+            resolved = PurePosixPath(os.path.normpath((PurePosixPath(source).parent / path).as_posix()))
+            if resolved.parts and resolved.parts[0] == "..":
+                return label  # points outside the repository
+            inside = resolved.parts[:1] == ("docs",)
+            docs_rel = PurePosixPath(*resolved.parts[1:]) if inside else None
+            if inside and docs_rel in pages and not bang:
+                return wikilink(docs_rel, anchor, " ".join(label.split()), in_table(match))
+            if inside and asset_exists(docs_rel):
+                return match.group(0)  # copied asset, relative link still valid
+            kind = "raw" if bang or resolved.suffix.lower() in IMAGE_SUFFIXES else "blob"
+            return f"{bang}[{label}]({repo}/{kind}/{ref}/{resolved.as_posix()}{anchor})"
+
+        def existing_wikilink(match: re.Match[str]) -> str:
+            inner = match.group(1)
+            link, _, label = inner.partition("|")
+            link = link.rstrip("\\")
+            anchor = "#" + link.split("#", 1)[1] if "#" in link else ""
+            target = wikilink_target(inner)
+            found = stems.get(PurePosixPath(target).stem.lower(), []) if not PurePosixPath(target).suffix else []
+            if len(found) == 1 and not match.group(0).startswith("!"):
+                return wikilink(found[0], anchor, label, in_table(match))
+            if match.group(0).startswith("!"):
+                return match.group(0)  # embeds (images) stay as written
+            return label or target
+
+        part = WIKILINK.sub(existing_wikilink, part)
+        return INLINE_TARGET.sub(inline, part)
+
+    body = outside_code(body, fix_part)
+    return frontmatter(props) + "\n" + body.strip() + "\n", str(title)
+
+
+def import_component_docs(m: Manifest, root: Path, c: Component, ref: str) -> list[tuple[PurePosixPath, str]]:
+    """Mirror the pinned checkout's docs/ into docs/components/<name>/docs/."""
+    src = c.path(root) / "docs"
+    dest = root / "docs" / "components" / c.name / "docs"
+    if dest.exists():
+        shutil.rmtree(dest)
+    if not src.is_dir():
+        return []
+    files = [
+        p
+        for p in sorted(src.rglob("*"))
+        if p.is_file() and not any(part in PRUNE_DIRS or part.startswith(".") for part in p.relative_to(src).parts)
+    ]
+    pages = {PurePosixPath(p.relative_to(src).as_posix()) for p in files if p.suffix == ".md"}
+    imported = []
+    for p in files:
+        rel = PurePosixPath(p.relative_to(src).as_posix())
+        out = dest / rel
+        if p.suffix == ".md":
+            out.parent.mkdir(parents=True, exist_ok=True)
+            page, title = convert_component_doc(
+                p.read_text(errors="replace"), m, c, rel, ref, pages, lambda path: (src / path).is_file()
+            )
+            out.write_text(page)
+            imported.append((rel, title))
+        elif p.suffix.lower() in DOC_ASSET_SUFFIXES:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, out)
+    return imported
+
+
+def docs_toc(c: Component, imported: list[tuple[PurePosixPath, str]]) -> str:
+    """Nested list of a component's imported docs pages, by folder."""
+    lines: list[str] = []
+    seen: set[PurePosixPath] = set()
+    for rel, title in sorted(
+        imported, key=lambda item: (item[0].parent.as_posix(), item[0].name != "index.md", item[1])
+    ):
+        for depth, folder in enumerate(rel.parents[::-1][1:]):
+            if folder not in seen:
+                seen.add(folder)
+                lines.append(f"{'  ' * depth}- **{folder.name}/**")
+        indent = "  " * (len(rel.parts) - 1)
+        lines.append(f"{indent}- [[components/{c.name}/docs/{rel.with_suffix('').as_posix()}|{title}]]")
+    return "\n".join(lines)
+
+
+def frontmatter(data: dict[str, Any]) -> str:
+    return "---\n" + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=1000) + "---\n"
+
+
+def components_base() -> str:
+    """Obsidian Bases view over the generated component pages (rendered by Quartz too)."""
+    return (
+        "# Generated by scripts/lx_eco.py docs\n"
+        "filters:\n"
+        "  and:\n"
+        '    - file.inFolder("components")\n'
+        '    - file.ext == "md"\n'
+        '    - file.name != "index"\n'
+        "views:\n"
+        "  - type: table\n"
+        "    name: Components by layer\n"
+        "    groupBy:\n"
+        "      property: note.layer\n"
+        "      direction: ASC\n"
+        "    order:\n"
+        "      - file.name\n"
+        "      - note.package\n"
+        "      - note.languages\n"
+        "      - note.depends_on\n"
+        "      - note.used_by\n"
+        "      - note.hub_pin\n"
+    )
+
+
 def cmd_docs(m: Manifest, root: Path, args: argparse.Namespace) -> int:
+    """Write one vault page per component, an index page and a Bases view.
+
+    Pages carry their metadata as properties; dependencies are [[wikilinks]], so the
+    Obsidian graph view, backlinks and Bases (and Quartz) see the relations.
+    The README content comes from the pinned checkout, so pages change with the pins.
+    """
     out = root / "docs" / "components"
     out.mkdir(parents=True, exist_ok=True)
-    statuses = {s.component: s for s in collect_status(m, root, list(m.components))} if args.with_status else {}
+    statuses = {s.component: s for s in collect_status(m, root, list(m.components))}
     rows = []
     for c in m.components:
         repo = f"https://github.com/{m.org}/{c.name}"
-        pinned = statuses.get(c.name)
-        pin = (pinned.pinned_tag or (pinned.pinned or "")[:9]) if pinned else "see hub"
-        rows.append([f"[{c.name}]({c.name}.md)", c.layer, ", ".join(c.languages), c.summary])
+        s = statuses.get(c.name)
+        pin = (s.pinned_tag or (s.pinned or "")[:9]) if s else ""
+        rows.append([component_link(c.name, in_table=True), c.layer, ", ".join(c.languages), c.summary])
+        imported = import_component_docs(m, root, c, (s.pinned if s else None) or c.track)
         readme = absolutize_links(component_readme(m, root, c), m.org, c.name, c.track)
-        # Demote the README's headings so the page keeps a single H1.
-        readme = re.sub(r"^(#{1,5}) ", r"#\1 ", readme, flags=re.M)
-        meta = table(
-            ["", ""],
-            [
-                ["Repository", f"[{m.org}/{c.name}]({repo})"],
-                ["Package", f"`{c.package}`"],
-                ["Layer", c.layer],
-                ["Languages", ", ".join(c.languages)],
-                ["Depends on", ", ".join(f"[{d}]({d}.md)" for d in c.depends_on) or "-"],
-                ["Used by", ", ".join(f"[{d}]({d}.md)" for d in m.dependents(c.name)) or "-"],
-                ["Hub pin", pin],
-                ["Issues", f"[{c.name}/issues]({repo}/issues)"],
-            ],
+        readme = re.sub(r"^(#{1,5}) ", r"#\1 ", readme, flags=re.M)  # README H1 becomes H2
+        props = {
+            "title": c.name,
+            "description": c.summary,
+            "tags": ["component", f"layer/{c.layer}"],
+            "layer": c.layer,
+            "package": c.package,
+            "languages": list(c.languages),
+            "depends_on": [component_link(d) for d in c.depends_on],
+            "used_by": [component_link(d) for d in m.dependents(c.name)],
+            "docs_pages": len(imported),
+            "repository": repo,
+            "hub_pin": pin,
+            "generated": True,
+        }
+        links = lambda names: " · ".join(component_link(n) for n in names) or "none"  # noqa: E731
+        body = (
+            "> [!info] Generated page\n"
+            f"> Built by `lx-eco docs` from `ecosystem.yml` and the README of [{m.org}/{c.name}]({repo})"
+            f" at the hub pin ({pin or 'unknown'}). Edit those sources, not this page.\n\n"
+            f"{c.summary}\n\n"
+            f"- **Depends on:** {links(c.depends_on)}\n"
+            f"- **Used by:** {links(m.dependents(c.name))}\n"
+            f"- **Issues:** [{c.name}/issues]({repo}/issues)\n\n"
+            f"{readme.rstrip()}\n"
         )
-        (out / f"{c.name}.md").write_text(
-            f"<!-- generated by scripts/lx_eco.py docs from ecosystem.yml and the component README -->\n"
-            f"# {c.name}\n\n{c.summary}\n\n{meta}\n\n## README\n\n{readme}"
-        )
+        if imported:
+            body += (
+                f"\n## Documentation\n\n{len(imported)} pages imported from `docs/` of {c.name} at the hub pin.\n\n"
+                f"{docs_toc(c, imported)}\n"
+            )
+        (out / f"{c.name}.md").write_text(frontmatter(props) + "\n" + body)
     index = (
-        "<!-- generated by scripts/lx_eco.py docs -->\n# Components\n\n"
-        "Each component is its own repository and release cycle. The hub pins a set of\n"
-        "releases that are known to work together.\n\n"
+        frontmatter({"title": "Components", "generated": True})
+        + "\nEach component is its own repository with its own releases. The hub pins a set of\n"
+        "releases that are known to work together. For a sortable view, open\n"
+        "[[component-table.base|the component table]].\n\n"
         f"{table(['component', 'layer', 'languages', 'summary'], rows)}\n\n## Dependencies\n\n"
         "Arrows point from a component to what it depends on.\n\n"
         f"{dependency_mermaid(m)}\n"
     )
     (out / "index.md").write_text(index)
-    print(f"wrote {len(m.components) + 1} pages to {out.relative_to(root)}")
+    # Not "components.base": Quartz treats a base named like its folder as the folder page.
+    (out / "component-table.base").write_text(components_base())
+    print(f"wrote {len(m.components) + 2} files to {out.relative_to(root)}")
     return 0
+
+
+# --------------------------------------------------------------------------- vault
+
+WIKILINK = re.compile(r"!?\[\[([^\]\n]+?)\]\]")
+MD_LINK = re.compile(r"\]\(([^)\s]+?\.md)(?:#[^)\s]*)?\)")
+FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
+INLINE_CODE = re.compile(r"`[^`\n]*`")
+DECISION_STATUSES = {"proposed", "accepted", "rejected", "deprecated", "superseded"}
+VAULT_SKIP_DIRS = {".obsidian", ".trash"}
+# Quartz ignores these folders (quartz.config.yaml: ignorePatterns).
+UNPUBLISHED_DIRS = ("templates/", "private/")
+
+
+def split_frontmatter(text: str) -> tuple[dict[str, Any] | None, str]:
+    if not text.startswith("---\n"):
+        return None, text
+    end = text.find("\n---", 4)
+    if end == -1:
+        return None, text
+    try:
+        data = yaml.safe_load(text[4:end]) or {}
+    except yaml.YAMLError:
+        return None, text
+    return (data if isinstance(data, dict) else None), text[end + 4 :]
+
+
+def wikilink_target(inner: str) -> str:
+    """'path/note#heading\\|alias' -> 'path/note'."""
+    target = inner.split("|", 1)[0].rstrip("\\")
+    return target.split("#", 1)[0].split("^", 1)[0].strip()
+
+
+def check_vault(vault: Path) -> list[str]:
+    """Broken wikilinks/Markdown links and missing required properties in the vault."""
+    if not vault.is_dir():
+        return []
+    files = [
+        p for p in vault.rglob("*") if p.is_file() and not VAULT_SKIP_DIRS.intersection(p.relative_to(vault).parts)
+    ]
+    known: set[str] = set()
+    stem_count: Counter[str] = Counter(p.stem.lower() for p in files if p.suffix == ".md")
+    # An exact vault path (e.g. a root-level note) wins over a same-named note elsewhere.
+    full_paths = {p.relative_to(vault).with_suffix("").as_posix().lower() for p in files if p.suffix == ".md"}
+    for p in files:
+        rel = p.relative_to(vault).as_posix().lower()
+        known.update({rel, p.name.lower()})
+        if p.suffix == ".md":
+            known.update({rel[:-3], p.stem.lower()})
+
+    errors: list[str] = []
+    for p in files:
+        if p.suffix != ".md":
+            continue
+        rel = p.relative_to(vault).as_posix()
+        if rel.startswith("templates/"):
+            continue  # Templater syntax, checked when a note is created from it
+        props, body = split_frontmatter(p.read_text())
+        if props is None or not props.get("title"):
+            errors.append(f"docs/{rel}: missing `title` property")
+        if rel.startswith("decisions/") and p.name != "index.md":
+            if (props or {}).get("status") not in DECISION_STATUSES:
+                errors.append(f"docs/{rel}: `status` must be one of {', '.join(sorted(DECISION_STATUSES))}")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str((props or {}).get("date", ""))):
+                errors.append(f"docs/{rel}: `date` must be YYYY-MM-DD")
+        text = INLINE_CODE.sub("", FENCE.sub("", body))
+        for inner in WIKILINK.findall(text):
+            target = wikilink_target(inner)
+            if not target:
+                continue  # [[#heading]] on the same page
+            if target.lower().startswith(UNPUBLISHED_DIRS):
+                errors.append(f"docs/{rel}: [[{inner}]] links to a folder that is not published")
+                continue
+            short = target.lower().removesuffix(".md")
+            if "/" not in target and stem_count[short] > 1 and short not in full_paths:
+                errors.append(f"docs/{rel}: ambiguous link [[{inner}]]; use the path, e.g. [[folder/{target}]]")
+                continue
+            candidates = {target.lower(), target.lower().removesuffix(".md")}
+            relative = (p.parent / target).resolve()
+            if not candidates & known and not relative.exists() and not relative.with_suffix(".md").exists():
+                errors.append(f"docs/{rel}: broken link [[{inner}]]")
+        for target in MD_LINK.findall(text):
+            if not re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) and not (p.parent / target).exists():
+                errors.append(f"docs/{rel}: broken link ({target})")
+    return errors
 
 
 # --------------------------------------------------------------------------- cli
@@ -1211,8 +1495,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("settings", cmd_settings, "show or apply recommended repository security settings")
     sp.add_argument("--apply", action="store_true")
 
-    sp = add("docs", cmd_docs, "generate the component pages of the documentation", components=False)
-    sp.add_argument("--with-status", action="store_true", help="include hub pins (needs network)")
+    add("docs", cmd_docs, "generate the component pages of the documentation vault", components=False)
     return p
 
 

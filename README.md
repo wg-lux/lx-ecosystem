@@ -9,7 +9,8 @@ This repository holds no product code. It ties the components together:
 - **One checkout, whole ecosystem.** Every component is a git submodule under
   `components/`, pinned to a release. A hub release is a set of component versions
   known to work together, which is what workshops and publications refer to.
-- **Shared documentation** at <https://wg-lux.github.io/lx-ecosystem/>.
+- **Shared documentation**: `docs/` is an Obsidian vault, published with Quartz
+  at <https://wg-lux.github.io/lx-ecosystem/>.
 - **Feedback and planning.** Issues and Discussions here, one organization-wide
   GitHub Project across all repositories.
 - **Quality and security standards.** Reusable CI workflows, Dependabot policy, a
@@ -42,8 +43,11 @@ git submodule update --init --depth 1 components/endoreg-db
 
 devenv shell                                  # or: direnv allow
 lx-eco status                                 # pinned vs. latest releases
-docs-serve                                    # documentation on localhost:8000
+docs-serve                                    # documentation on localhost:8080
 ```
+
+To write documentation, open `docs/` as a vault in Obsidian (see
+`docs/obsidian.md`).
 
 To change a component, work in its own repository (or in `components/<name>`
 on a branch, pushing to that repository) and follow [BRANCHING.md](BRANCHING.md).
@@ -63,7 +67,7 @@ on a branch, pushing to that repository) and follow [BRANCHING.md](BRANCHING.md)
 | `standards` | Compare components with `standards/`; `--write` to roll out |
 | `dependabot` | Render each component's `dependabot.yml` |
 | `settings` | Show or `--apply` recommended repository security settings |
-| `docs` | Generate the component pages of the documentation |
+| `docs` | Generate the component pages of the docs vault |
 
 ## Getting help
 

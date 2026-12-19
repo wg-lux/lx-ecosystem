@@ -1,4 +1,4 @@
-# Publishes the documentation to GitHub Pages.
+# Publishes the Obsidian vault in docs/ to GitHub Pages with Quartz.
 # Settings > Pages > Source must be "GitHub Actions".
 name: Docs
 
@@ -23,19 +23,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
+          fetch-depth: 0 # created/modified dates for pages
+      - name: Check out components (pinned, shallow, not recursive)
+        # Not `submodules: true`: actions/checkout recurses into nested submodules,
+        # so one component's broken nested gitlink would fail every hub job.
+        run: git submodule update --init --depth 1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run --no-sync python scripts/lx_eco.py docs --with-status
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - run: uv run --no-sync mkdocs build --strict
+      - name: Regenerate component pages at the current pins
+        run: uv run --no-sync python scripts/lx_eco.py docs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: quartz-community/action@3bece8acc3f94316e0f0962d70d22f98125c52bc # v1.0.2
         with:
-          path: site
+          quartz-version: "5.5.0" # keep in sync with QUARTZ_VERSION in devenv.nix
+          directory: docs
+          config: quartz.config.yaml
+          # No caches in the publishing workflow (cache poisoning)
+          cache: "false"
 
   deploy:
     needs: build

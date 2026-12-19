@@ -1,4 +1,6 @@
-# Getting started
+---
+title: "Getting started"
+---
 
 ## Prerequisites
 
@@ -40,11 +42,15 @@ Then open a pull request in that component's repository against `prototype`,
 following [BRANCHING.md](https://github.com/wg-lux/lx-ecosystem/blob/main/BRANCHING.md).
 The hub picks up the change once it is released.
 
+## Write documentation
+
+Open the `docs/` folder as a vault in Obsidian; see [[obsidian|Working with the vault]].
+
 ## Hub tooling
 
 ```bash
 devenv shell
 lx-eco status        # which component releases the hub pins, and what is newer
 lx-eco outdated      # outdated dependencies in your checkouts
-docs-serve           # this documentation at http://localhost:8000
+docs-serve           # this documentation (Quartz) at http://localhost:8080
 ```

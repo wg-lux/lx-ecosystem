@@ -1,4 +1,6 @@
-# lx ecosystem
+---
+title: "lx ecosystem"
+---
 
 Open software for **structured clinical documentation, de-identification and
 AI-assisted analysis in endoscopy**, developed by
@@ -12,10 +14,12 @@ the [lx-ecosystem](https://github.com/wg-lux/lx-ecosystem) hub tie them together
 
 | You are | Start with |
 |---|---|
-| Using the software | [Getting started](getting-started.md), then the [component pages](components/index.md) |
-| Attending a workshop | your event under [Workshops](workshops/index.md); each names the ecosystem release it uses |
-| Developing | [Architecture](architecture.md), [AI-assisted development](ai-development.md), [Contributing](contributing.md) |
-| Maintaining | [Quality management](maintenance/index.md): CI, security, dependencies, releases, recurring tasks |
+| Using the software | [[getting-started\|Getting started]], then the [[components/index\|component pages]] |
+| Attending a workshop | your event under [[workshops/index\|Workshops]]; each names the ecosystem release it uses |
+| Developing | [[architecture\|Architecture]], [[ai-development\|AI-assisted development]], [[contributing\|Contributing]] |
+| Maintaining | [[maintenance/index\|Quality management]]: CI, security, dependencies, releases, recurring tasks |
+| Looking for a release | [[releases/index\|Releases]]: notes and component versions of each hub release |
+| Writing docs | [[obsidian\|Working with the vault]], [[how-to/index\|How-to guides]], [[decisions/index\|Decisions]] |
 
 ## Ecosystem releases
 

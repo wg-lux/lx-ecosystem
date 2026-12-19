@@ -1,0 +1,11 @@
+{
+  "templates_folder": "templates",
+  "user_scripts_folder": "templates/scripts",
+  "trigger_on_file_creation": true,
+  "enable_folder_templates": true,
+  "folder_templates": [
+    { "folder": "decisions", "template": "templates/decision.md" },
+    { "folder": "workshops", "template": "templates/workshop.md" },
+    { "folder": "how-to", "template": "templates/how-to.md" }
+  ]
+}

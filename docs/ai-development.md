@@ -1,4 +1,6 @@
-# AI-assisted development
+---
+title: "AI-assisted development"
+---
 
 The hub is designed so that an AI coding agent (Claude Code, Codex, ...) gets the
 whole ecosystem from one checkout, plus structural knowledge from a code graph.

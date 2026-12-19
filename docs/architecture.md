@@ -1,4 +1,6 @@
-# Architecture
+---
+title: "Architecture"
+---
 
 ## Layers
 
@@ -13,7 +15,7 @@ its own or a lower layer; `lx-eco check` enforces this from `ecosystem.yml`.
 | applications | What end users run | lx-ai, lx-annotate |
 | infrastructure | Deployment | luxnix |
 
-The [component overview](components/index.md) shows the dependency graph
+The [[components/index|component overview]] shows the dependency graph
 generated from `ecosystem.yml`.
 
 ## Principles
