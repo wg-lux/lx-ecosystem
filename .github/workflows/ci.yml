@@ -37,7 +37,7 @@ jobs:
         run: uv run --no-sync python scripts/lx_eco.py check
 
   docs:
-    name: Documentation builds
+    name: Documentation vault builds with Quartz
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -55,7 +55,14 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run --no-sync python scripts/lx_eco.py docs
-      - run: uv run --no-sync mkdocs build --strict
+      - name: Vault links and properties
+        run: uv run --no-sync python scripts/lx_eco.py check
+      - uses: quartz-community/action@3bece8acc3f94316e0f0962d70d22f98125c52bc # v1.0.2
+        with:
+          quartz-version: "5.5.0" # keep in sync with QUARTZ_VERSION in devenv.nix
+          directory: docs
+          config: quartz.config.yaml
+          upload-pages-artifact: "false"
 
   security:
     uses: ./.github/workflows/reusable-security.yml

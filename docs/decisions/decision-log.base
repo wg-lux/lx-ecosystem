@@ -1,0 +1,26 @@
+filters:
+  and:
+    - file.inFolder("decisions")
+    - file.ext == "md"
+    - file.name != "index"
+views:
+  - type: table
+    name: All decisions
+    order:
+      - file.name
+      - note.title
+      - note.status
+      - note.date
+      - note.deciders
+    sort:
+      - property: file.name
+        direction: DESC
+  - type: table
+    name: Open proposals
+    filters:
+      and:
+        - note.status == "proposed"
+    order:
+      - file.name
+      - note.title
+      - note.date

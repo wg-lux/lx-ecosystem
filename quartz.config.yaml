@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jackyzha0/quartz/v5.5.0/quartz/plugins/quartz-plugins.schema.json
+#
+# Publishes the Obsidian vault in docs/ with Quartz (https://quartz.jzhao.xyz).
+# Only the differences from Quartz's defaults are listed here, so improvements in
+# new Quartz releases reach the site automatically. The Quartz version is pinned
+# in .github/workflows/docs.yml, .github/workflows/ci.yml and devenv.nix.
+extends: default
+
+configuration:
+  pageTitle: lx ecosystem
+  locale: en-US
+  baseUrl: wg-lux.github.io/lx-ecosystem
+  # Copy only images/files that a published page links to or embeds.
+  publishAssets: referenced
+  # Lists replace the default, so the defaults are repeated here.
+  ignorePatterns:
+    - private
+    - templates
+    - .obsidian
+    - attachments/unused
+
+plugins:
+  # No custom domain: GitHub Pages serves the site at wg-lux.github.io/lx-ecosystem.
+  - source: "@quartz-community/cname"
+    enabled: false
