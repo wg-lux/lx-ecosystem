@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import lx_eco
 import pytest
@@ -315,3 +315,78 @@ def test_frontmatter_quotes_wikilinks():
     text = lx_eco.frontmatter({"title": "x", "depends_on": ["[[lx-data-models]]"]})
     props, _ = lx_eco.split_frontmatter(text + "\nbody")
     assert props == {"title": "x", "depends_on": ["[[lx-data-models]]"]}
+
+
+# ----------------------------------------------------------------- component docs import
+
+
+def convert(text: str, pages=("guide.md", "ops/backup.md"), assets=("img/arch.png",)):
+    m = lx_eco.Manifest.load(ROOT / "ecosystem.yml")
+    return lx_eco.convert_component_doc(
+        text,
+        m,
+        m.get("endoreg-db"),
+        PurePosixPath("ops/backup.md"),
+        "abc123",
+        {PurePosixPath(p) for p in pages},
+        lambda path: path.as_posix() in assets,
+    )
+
+
+def test_convert_component_doc_title_and_provenance():
+    page, title = convert("# Backup and recovery\n\nText.\n")
+    props, body = lx_eco.split_frontmatter(page)
+    assert title == "Backup and recovery"
+    assert props["title"] == "Backup and recovery"
+    assert props["component"] == "endoreg-db"
+    assert props["source"] == "https://github.com/wg-lux/endoreg-db/blob/abc123/docs/ops/backup.md"
+    assert "# Backup" not in body
+
+
+def test_convert_component_doc_links():
+    page, _ = convert(
+        "# T\n"
+        "See [the\nguide](../guide.md#setup), [code](../../endoreg_db/models.py), ![d](../img/arch.png),\n"
+        "[outside](../../../elsewhere.md), [web](https://x.org), [[guide|Guide]].\n"
+        "| [g](../guide.md) |\n"
+        "```\n[keep](../guide.md)\n```\n"
+    )
+    assert "[[components/endoreg-db/docs/guide#setup|the guide]]" in page
+    assert "[code](https://github.com/wg-lux/endoreg-db/blob/abc123/endoreg_db/models.py)" in page
+    assert "![d](../img/arch.png)" in page  # copied asset, relative link kept
+    assert "[outside]" not in page and "outside" in page  # escapes the repository: text only
+    assert "[web](https://x.org)" in page
+    assert "[[components/endoreg-db/docs/guide|Guide]]" in page
+    assert "| [[components/endoreg-db/docs/guide\\|g]] |" in page
+    assert "```\n[keep](../guide.md)\n```" in page
+
+
+def test_import_component_docs_and_toc(tmp_path):
+    m = lx_eco.Manifest.load(ROOT / "ecosystem.yml")
+    c = m.get("lx-ai")
+    src = tmp_path / "components" / "lx-ai" / "docs"
+    write(src, "index.md", "# Overview\n[Train](guides/train.md)\n")
+    write(src, "guides/train.md", "# Training a model\n")
+    write(src, "guides/plot.png", "png")
+    write(src, ".vitepress/config.md", "# skipped\n")
+    imported = lx_eco.import_component_docs(m, tmp_path, c, "v0.1.4")
+    out = tmp_path / "docs" / "components" / "lx-ai" / "docs"
+    assert sorted(str(rel) for rel, _ in imported) == ["guides/train.md", "index.md"]
+    assert (out / "guides" / "plot.png").exists()
+    assert not (out / ".vitepress").exists()
+    assert "[[components/lx-ai/docs/guides/train|Train]]" in (out / "index.md").read_text()
+    toc = lx_eco.docs_toc(c, imported)
+    assert "- [[components/lx-ai/docs/index|Overview]]" in toc
+    assert "- **guides/**" in toc
+    assert "  - [[components/lx-ai/docs/guides/train|Training a model]]" in toc
+
+
+def test_ambiguous_short_links_are_reported_but_root_paths_win(tmp_path):
+    write(tmp_path, "setup.md", "---\ntitle: Setup\n---\n")
+    write(tmp_path, "components/a/setup.md", "---\ntitle: A setup\n---\n")
+    write(tmp_path, "guide.md", "---\ntitle: G\n---\n[[setup]]\n")
+    write(tmp_path, "notes/x.md", "---\ntitle: X\n---\n")
+    write(tmp_path, "components/b/x.md", "---\ntitle: B x\n---\n")
+    write(tmp_path, "index.md", "---\ntitle: I\n---\n[[x]] [[notes/x]]\n")
+    errors = lx_eco.check_vault(tmp_path)
+    assert errors == ["docs/index.md: ambiguous link [[x]]; use the path, e.g. [[folder/x]]"]

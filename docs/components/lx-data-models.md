@@ -11,12 +11,13 @@ languages:
 - rust
 depends_on: []
 used_by:
-- '[[lx-anonymizer]]'
-- '[[lx-report-parser]]'
-- '[[lx-terminology-editor]]'
-- '[[endoreg-db]]'
-- '[[lx-ai]]'
-- '[[lx-annotate]]'
+- '[[components/lx-anonymizer|lx-anonymizer]]'
+- '[[components/lx-report-parser|lx-report-parser]]'
+- '[[components/lx-terminology-editor|lx-terminology-editor]]'
+- '[[components/endoreg-db|endoreg-db]]'
+- '[[components/lx-ai|lx-ai]]'
+- '[[components/lx-annotate|lx-annotate]]'
+docs_pages: 38
 repository: https://github.com/wg-lux/lx-data-models
 hub_pin: v0.9.4
 generated: true
@@ -28,7 +29,7 @@ generated: true
 Typed clinical data models, terminology knowledge bases and interoperability contracts (FHIR) shared by every other component.
 
 - **Depends on:** none
-- **Used by:** [[lx-anonymizer]] · [[lx-report-parser]] · [[lx-terminology-editor]] · [[endoreg-db]] · [[lx-ai]] · [[lx-annotate]]
+- **Used by:** [[components/lx-anonymizer|lx-anonymizer]] · [[components/lx-report-parser|lx-report-parser]] · [[components/lx-terminology-editor|lx-terminology-editor]] · [[components/endoreg-db|endoreg-db]] · [[components/lx-ai|lx-ai]] · [[components/lx-annotate|lx-annotate]]
 - **Issues:** [lx-data-models/issues](https://github.com/wg-lux/lx-data-models/issues)
 
 ## lx-data-models
@@ -188,3 +189,51 @@ follow the [agent context guide](https://github.com/wg-lux/lx-data-models/blob/m
 
 Distributed under the [MIT License](https://github.com/wg-lux/lx-data-models/blob/main/LICENSE). If you use `lx-dtypes` in
 published work, cite the project using [CITATION.cff](https://github.com/wg-lux/lx-data-models/blob/main/CITATION.cff).
+
+## Documentation
+
+38 pages imported from `docs/` of lx-data-models at the hub pin.
+
+- [[components/lx-data-models/docs/index|lx-dtypes Documentation]]
+- [[components/lx-data-models/docs/medication_plan_specification_summary|Bundeseinheitlicher Medikationsplan (BMP) — Technical Specification Summary]]
+- [[components/lx-data-models/docs/dependencies|Distribution dependencies]]
+- [[components/lx-data-models/docs/agent_context|Hierarchical agent context]]
+- **api/**
+  - [[components/lx-data-models/docs/api/index|API Reference]]
+- **german-medication-plan/**
+  - [[components/lx-data-models/docs/german-medication-plan/LICENSE|LICENSE]]
+- **guides/**
+  - [[components/lx-data-models/docs/guides/report-concept-coverage|Authoritative Finding and Concept Coverage]]
+  - [[components/lx-data-models/docs/guides/report-template-authoring|Build a study report template]]
+  - [[components/lx-data-models/docs/guides/fhir-clinical-testing|Clinical FHIR testing]]
+  - [[components/lx-data-models/docs/guides/coloreg-resection-study|ColoReg Resection Comparison: Capture and Analysis]]
+  - [[components/lx-data-models/docs/guides/concept-relationships|Concept Relationships]]
+  - [[components/lx-data-models/docs/guides/study-inference|Configured study inference]]
+  - [[components/lx-data-models/docs/guides/cross-layer-validation|Cross-Layer Validation Contract]]
+  - [[components/lx-data-models/docs/guides/terminology-releases|Data package releases]]
+  - [[components/lx-data-models/docs/guides/data-model-concept-map|Data-model concept map]]
+  - [[components/lx-data-models/docs/guides/dates-and-times|Dates and Times]]
+  - [[components/lx-data-models/docs/guides/django-host-integration|Django Host Integration Contract]]
+  - [[components/lx-data-models/docs/guides/electrosurgical-video-alignment|Electrosurgical measurements, video alignment, and curve comparison]]
+  - [[components/lx-data-models/docs/guides/fhir-lxdm-mapping-diagrams|FHIR resource graphs → LXDM clinical reporting elements]]
+  - [[components/lx-data-models/docs/guides/report-template-findings-validator-migration|Findings Validator Operator Migration]]
+  - [[components/lx-data-models/docs/guides/kb-yaml-linting|KB YAML Linting]]
+  - [[components/lx-data-models/docs/guides/knowledge-base-authoring|Knowledge-Base Authoring]]
+  - [[components/lx-data-models/docs/guides/knowledge-base-contract-migration|Knowledge-Base Contract Migration]]
+  - [[components/lx-data-models/docs/guides/knowledge-base-graph-api|Knowledge-Base Graph API]]
+  - [[components/lx-data-models/docs/guides/package_boundary|Package Boundary Guide]]
+  - [[components/lx-data-models/docs/guides/package-kinds|Package kinds and package channels]]
+  - [[components/lx-data-models/docs/guides/pydantic-cheatsheet|Pydantic V2 Cheat Sheet]]
+  - [[components/lx-data-models/docs/guides/record-data-formats|Record import and export formats]]
+  - [[components/lx-data-models/docs/guides/report-template-graph-validation|Report Template Graph Validation]]
+  - [[components/lx-data-models/docs/guides/report-template-infrastructure|Report Template Infrastructure]]
+  - [[components/lx-data-models/docs/guides/runtime-output-vs-canonical-ddict|Runtime Output vs Canonical `ddict`]]
+  - [[components/lx-data-models/docs/guides/standardized-csv-export|Standardized CSV exports]]
+  - [[components/lx-data-models/docs/guides/dtypes-package-structure|Structure of a valid lx-dtypes package]]
+  - [[components/lx-data-models/docs/guides/study-metadata|Study documents and shared study metadata]]
+  - [[components/lx-data-models/docs/guides/terminology|Terminology configuration and usage]]
+  - [[components/lx-data-models/docs/guides/typing_conventions|Typing Conventions]]
+  - [[components/lx-data-models/docs/guides/epa-fhir-compatibility|ePA FHIR compatibility]]
+  - **fixtures/**
+    - **report-template-chaos/**
+      - [[components/lx-data-models/docs/guides/fixtures/report-template-chaos/README|Report Template Chaos Fixture]]

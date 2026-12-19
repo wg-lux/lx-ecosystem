@@ -10,8 +10,9 @@ languages:
 - python
 - rust
 depends_on:
-- '[[lx-data-models]]'
+- '[[components/lx-data-models|lx-data-models]]'
 used_by: []
+docs_pages: 0
 repository: https://github.com/wg-lux/lx-report-parser
 hub_pin: f71bb45e3
 generated: true
@@ -22,7 +23,7 @@ generated: true
 
 LLM-backed parser that extracts lx-data-models concepts from free-text reports.
 
-- **Depends on:** [[lx-data-models]]
+- **Depends on:** [[components/lx-data-models|lx-data-models]]
 - **Used by:** none
 - **Issues:** [lx-report-parser/issues](https://github.com/wg-lux/lx-report-parser/issues)
 

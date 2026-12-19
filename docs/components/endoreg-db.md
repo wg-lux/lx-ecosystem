@@ -10,12 +10,13 @@ languages:
 - python
 - rust
 depends_on:
-- '[[lx-data-models]]'
-- '[[lx-anonymizer]]'
-- '[[lx-report-generator]]'
+- '[[components/lx-data-models|lx-data-models]]'
+- '[[components/lx-anonymizer|lx-anonymizer]]'
+- '[[components/lx-report-generator|lx-report-generator]]'
 used_by:
-- '[[lx-ai]]'
-- '[[lx-annotate]]'
+- '[[components/lx-ai|lx-ai]]'
+- '[[components/lx-annotate|lx-annotate]]'
+docs_pages: 78
 repository: https://github.com/wg-lux/endoreg-db
 hub_pin: v2.0.1
 generated: true
@@ -26,8 +27,8 @@ generated: true
 
 Django data layer and API of the endoscopy registry; imports, stores and processes examinations, media and model outputs.
 
-- **Depends on:** [[lx-data-models]] · [[lx-anonymizer]] · [[lx-report-generator]]
-- **Used by:** [[lx-ai]] · [[lx-annotate]]
+- **Depends on:** [[components/lx-data-models|lx-data-models]] · [[components/lx-anonymizer|lx-anonymizer]] · [[components/lx-report-generator|lx-report-generator]]
+- **Used by:** [[components/lx-ai|lx-ai]] · [[components/lx-annotate|lx-annotate]]
 - **Issues:** [endoreg-db/issues](https://github.com/wg-lux/endoreg-db/issues)
 
 [![Built with devenv](https://devenv.sh/assets/devenv-badge.svg)](https://devenv.sh)
@@ -213,3 +214,90 @@ procedures.
 
 Further reading: [AI model setup](https://github.com/wg-lux/endoreg-db/blob/main/setup/AI_MODEL_SETUP.md),
 [companion tools](https://github.com/wg-lux/endoreg-db/blob/main/docs/companion_tools.md), and [license](https://github.com/wg-lux/endoreg-db/blob/main/LICENSE).
+
+## Documentation
+
+78 pages imported from `docs/` of endoreg-db at the hub pin.
+
+- [[components/endoreg-db/docs/ai_model_configuration|AI Model Configuration]]
+- [[components/endoreg-db/docs/ai_dataset_attachment_contract|AI dataset attachment contract]]
+- [[components/endoreg-db/docs/api_route_test_matrix|API Route Test Matrix]]
+- [[components/endoreg-db/docs/activation_science|Activation energy and timing analysis]]
+- [[components/endoreg-db/docs/annotation_export_guide|Annotation Export Guide]]
+- [[components/endoreg-db/docs/annotation_source_scope_training|Annotation Source Scope For Image Multilabel Training]]
+- [[components/endoreg-db/docs/anonymization_contract|Anonymization and Release Contract]]
+- [[components/endoreg-db/docs/storage_lifecycle|Application Storage and Cleanup]]
+- [[components/endoreg-db/docs/patient_matching_2pc_assessment|Approach A: private comparison of existing patient HMACs]]
+- [[components/endoreg-db/docs/assisted_reporting_api_integration|Assisted reporting API integration]]
+- [[components/endoreg-db/docs/audit_ledger_operations|Audit ledger operations]]
+- [[components/endoreg-db/docs/case_graph_persistence|Case Graph Persistence]]
+- [[components/endoreg-db/docs/center_access_operations|Center access and central-hub video visibility]]
+- [[components/endoreg-db/docs/code_quality|Code Quality and Maintainability Boundaries]]
+- [[components/endoreg-db/docs/colonoscopy-requirements-plan|Colonoscopy Requirements Context]]
+- [[components/endoreg-db/docs/companion_tools|Companion tools in the development checkout]]
+- [[components/endoreg-db/docs/configurable_ai_setup|Configurable AI Setup]]
+- [[components/endoreg-db/docs/documentation_governance|Cross-Repository Documentation Governance]]
+- [[components/endoreg-db/docs/dicom_interoperability|DICOM interoperability: integration contract and runbook]]
+- [[components/endoreg-db/docs/backup_recovery|Database backup and recovery]]
+- [[components/endoreg-db/docs/deployment_note_hub_contract|Deployment Note: Hub Contract Changes for Downstream Consumers]]
+- [[components/endoreg-db/docs/electrosurgical_video_alignment|Electrosurgical measurements on the video timeline]]
+- [[components/endoreg-db/docs/dependencies|EndoReg DB dependency inventory]]
+- [[components/endoreg-db/docs/README|EndoReg-DB Documentation]]
+- [[components/endoreg-db/docs/developer_examples|Explore model relationships in the Django shell]]
+- [[components/endoreg-db/docs/fhir_r4_export|FHIR R4 Export: Integration Contract and Operations]]
+- [[components/endoreg-db/docs/report_finding_extraction|Finding presence from imported report text]]
+- [[components/endoreg-db/docs/video_pts_fps_callsite_inventory|Frame rate, presentation timestamps and frame provenance]]
+- [[components/endoreg-db/docs/lxdm_contract_inventory|Generated LXDM contract-to-consumer inventory]]
+- [[components/endoreg-db/docs/agent_context|Hierarchical agent context]]
+- [[components/endoreg-db/docs/hub_transfer_storage_freeing|Hub Transfer Storage Freeing: Design and Implementation Plan]]
+- [[components/endoreg-db/docs/hub_ingest_operations|Hub ingest operations]]
+- [[components/endoreg-db/docs/hub_intake_gateway|Hub media intake gateway]]
+- [[components/endoreg-db/docs/human_validation_workflow|Human Validation Between Import and Export]]
+- [[components/endoreg-db/docs/report_import_concurrency_implementation|Implementation Guide for Stable Concurrent Report Imports]]
+- [[components/endoreg-db/docs/study_table_import|Importing Study Tables with YAML Mappings]]
+- [[components/endoreg-db/docs/key_rotation|Key rotation without losing existing data]]
+- [[components/endoreg-db/docs/lxdm_contract_usage_audit|LXDM Contract Usage Audit]]
+- [[components/endoreg-db/docs/dtypes_lookup_module_entrypoint|LXDM host integration and persistence contract]]
+- [[components/endoreg-db/docs/endoreg-db-threat-model|Linkage and Identification]]
+- [[components/endoreg-db/docs/local_study_server_deployment|Local Study Server Deployment]]
+- [[components/endoreg-db/docs/identity_ring_enrollment|Local identity keyrings]]
+- [[components/endoreg-db/docs/maintainer_media_recovery|Maintainer Media Recovery: Design and Implementation Plan]]
+- [[components/endoreg-db/docs/medical_ledger_contract|Medical ledger integration contract]]
+- [[components/endoreg-db/docs/model_layer_map_for_agents|Model Layer Map For Agents]]
+- [[components/endoreg-db/docs/rust_backend|Native Rust backend]]
+- [[components/endoreg-db/docs/secret_rotation|Online rotation of media, identity and Django signing secrets]]
+- [[components/endoreg-db/docs/hub_transfer_state_machine|Outbound Hub Transfer State Machine]]
+- [[components/endoreg-db/docs/package_kinds_host_guide|Package kinds in endoreg-db]]
+- [[components/endoreg-db/docs/source_patient_matching|Patient identity and private cross-center matching]]
+- [[components/endoreg-db/docs/patient_matching_threat_model|Patient linkage under complete key compromise]]
+- [[components/endoreg-db/docs/persistence_model_ownership|Persistence ownership]]
+- [[components/endoreg-db/docs/annotation_comparisons|Personal Annotation Comparisons]]
+- [[components/endoreg-db/docs/training-streams|Processed frame streams for lx-ai-core training]]
+- [[components/endoreg-db/docs/profiling|Profile local import and streaming work]]
+- [[components/endoreg-db/docs/project_overview|Project overview]]
+- [[components/endoreg-db/docs/annotation_training_selection|Reviewed training annotation selection]]
+- [[components/endoreg-db/docs/sensitive_meta_lifecycle|Sensitive metadata lifecycle for video imports]]
+- [[components/endoreg-db/docs/image_hash_publication|Sensitivity of file hash checks to pixel changes]]
+- [[components/endoreg-db/docs/state_mutation_ownership|State Mutation Ownership]]
+- [[components/endoreg-db/docs/supported_formats_csv|Supported Tabular Import Formats]]
+- [[components/endoreg-db/docs/hub_transfer_typed_contract|Typed Hub Transfer Contract 5.0]]
+- [[components/endoreg-db/docs/video_frame_extraction_contract|Video Frame Extraction Contract]]
+- [[components/endoreg-db/docs/video_hls_permissions_and_streaming|Video HTTP Live Streaming Permissions and Streaming Contract]]
+- [[components/endoreg-db/docs/video_import_concurrency_contract|Video Import Concurrency Contract]]
+- [[components/endoreg-db/docs/video_storage_normalization|Video Storage Normalization]]
+- [[components/endoreg-db/docs/video_temporal_inference|Video Temporal Inference]]
+- [[components/endoreg-db/docs/video_reimport_budget|Video re-import processing budget]]
+- [[components/endoreg-db/docs/endoreg_db_state_management|endoreg_db — State Management]]
+- **guides/**
+  - [[components/endoreg-db/docs/guides/k_pseudonymity_release|Controlled `(k, l, t)` Release View]]
+- **ops/**
+  - **nixos/**
+    - [[components/endoreg-db/docs/ops/nixos/video_format_reconciliation|Video Format Reconciliation Services]]
+- **wiki/**
+  - [[components/endoreg-db/docs/wiki/reference_catalog_migration|Current reference catalogue reconciliation]]
+  - [[components/endoreg-db/docs/wiki/dataloader_yaml_authoring|Dataloader YAML Authoring Guide]]
+  - [[components/endoreg-db/docs/wiki/frame_annotation_current_support|Frame Annotation: Current Supported Integration]]
+  - [[components/endoreg-db/docs/wiki/hub_ingest_current_state|Hub Functionality Current State]]
+  - [[components/endoreg-db/docs/wiki/new_setup_overview|New Setup Overview]]
+  - [[components/endoreg-db/docs/wiki/new_setup_general_purpose|New Setup: General Purpose]]
+  - [[components/endoreg-db/docs/wiki/README|Wiki workflow guides]]
