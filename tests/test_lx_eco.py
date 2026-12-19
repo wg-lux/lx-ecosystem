@@ -160,7 +160,7 @@ def test_rendered_dependabot_is_valid_yaml_with_policy(tmp_path):
     assert set(by_eco) == {"github-actions", "uv", "cargo", "npm", "docker", "gitsubmodule"}
     assert all(u["target-branch"] == "prototype" for u in cfg["updates"])
     assert by_eco["uv"]["cooldown"] == {"default-days": 7}
-    assert "cooldown" not in by_eco["gitsubmodule"]
+    assert all(u["cooldown"] == {"default-days": 7} for u in cfg["updates"])
     assert by_eco["cargo"]["groups"]["minor-and-patch"]["update-types"] == ["minor", "patch"]
     assert by_eco["cargo"]["directories"] == ["/rust"]
 
