@@ -39,7 +39,10 @@ on:
         description: >-
           Newline-separated check run names that must be present and successful
           on a commit before it is promoted (for example the component's main
-          CI jobs). Empty means any set of passing checks counts.
+          CI jobs). Names are matched exactly as GitHub shows them, including a
+          matrix suffix such as "test (ubuntu-24.04)"; use names that are
+          unique across the repository's workflows. Empty means any set of
+          passing checks counts.
         type: string
         default: ""
       min-checks:
@@ -117,8 +120,8 @@ jobs:
           # Newest first. Commits without check runs (for example the individual
           # commits of a merged branch) are skipped because of MIN_CHECKS.
           candidates=$(gh api "repos/$REPO/commits?sha=$SOURCE&per_page=$MAX_CANDIDATES" --jq '.[].sha')
-          ignore_json=$(jq -Rn --arg s "$IGNORE" '$s | split("\n") | map(select(length > 0))')
-          required_json=$(jq -Rn --arg s "$REQUIRED" '$s | split("\n") | map(select(length > 0))')
+          ignore_json=$(jq -Rn --arg s "$IGNORE" '$s | split("\n") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))')
+          required_json=$(jq -Rn --arg s "$REQUIRED" '$s | split("\n") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))')
 
           chosen=""
           for sha in $candidates; do
