@@ -59,16 +59,20 @@ Releases are deliberate and rare; a merge or a promotion never triggers one.
 2. Wait for the daily promotion, or run it by hand, until `main` contains that
    commit. For stabilization while `prototype` moves on, use `release/<X.Y.Z>`
    and a pull request against `main` with a **merge commit** instead.
-3. Tag the release commit on `main` as `v<X.Y.Z>`. The tag must match the
-   package version. Never move or reuse a published tag.
+3. Tag the promoted commit on `main` as `v<X.Y.Z>`. If CI fixes followed the
+   release commit, tag the green commit `main` points to, not the release
+   commit itself. The tag must match the package version. Never move or
+   reuse a published tag.
 4. The tag (or the GitHub release for it) starts the repository's publish
    workflow, if it has one, following its release instructions (the hub
    publishes a GitHub release and Zenodo archive instead of a wheel). Nothing
    else publishes.
 5. After any pull request merged into `main` (a `release/<X.Y.Z>` branch, a
    hotfix, or a Dependabot security update): merge `main` back into
-   `prototype` right away, so the next promotion can fast-forward. Until then
-   it stops with an error, because `main` has a commit `prototype` lacks.
+   `prototype` right away with a **merge commit** (not squash, which would
+   not make the `main` commit an ancestor of `prototype`), so the next
+   promotion can fast-forward. Until then it stops with an error, because
+   `main` has a commit `prototype` lacks.
 
 Release dependencies before the packages that use them. Consumers pin published
 versions or tags, not `main`.
