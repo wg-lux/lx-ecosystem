@@ -13,7 +13,7 @@ The policy is in BRANCHING.md; the decision is
 |---|---|
 | Logic | `.github/workflows/reusable-promote.yml` in the hub |
 | Caller in each component | `.github/workflows/promote.yml`, copied from `standards/workflows/promote.yml` by `lx-eco standards --write` |
-| Schedule | daily, 04:17 UTC (about 05:17 in Berlin in winter) |
+| Schedule | daily, 04:17 UTC (05:17 in Berlin in winter, 06:17 in summer) |
 
 A run:
 
@@ -27,6 +27,17 @@ A run:
 
 It has no checkout, build or test step, so a run costs seconds. It never edits
 a version, creates a tag or a GitHub release, or uploads to PyPI.
+
+## Pinned reusable workflow
+
+The caller references `reusable-promote.yml` by **commit SHA**, not `@main`,
+because the job receives the app's private key, which can move `main` in every
+component. A change to the hub workflow only takes effect in a component after
+a reviewed bump there:
+
+1. Merge the change to `reusable-promote.yml` in the hub.
+2. Update the SHA in `standards/workflows/promote.yml` to that commit.
+3. `lx-eco standards --write` and a `chore/standards` PR per component.
 
 ## Keeping CI cost down
 
