@@ -10,8 +10,9 @@ languages:
 - python
 - javascript
 depends_on:
-- '[[lx-data-models]]'
+- '[[components/lx-data-models|lx-data-models]]'
 used_by: []
+docs_pages: 1
 repository: https://github.com/wg-lux/lx-terminology-editor
 hub_pin: 2267ff01c
 generated: true
@@ -22,7 +23,7 @@ generated: true
 
 Editor for terminology knowledge-base modules built on lx-data-models.
 
-- **Depends on:** [[lx-data-models]]
+- **Depends on:** [[components/lx-data-models|lx-data-models]]
 - **Used by:** none
 - **Issues:** [lx-terminology-editor/issues](https://github.com/wg-lux/lx-terminology-editor/issues)
 
@@ -287,3 +288,9 @@ installs resolve the published `lx-dtypes>=0.9.0` dependency.
 For local integration work, explicitly install the sibling `../lx-data-models`
 checkout. Deployment builds must install the matching core release; the older
 editor submodule is not used for package validation.
+
+## Documentation
+
+1 pages imported from `docs/` of lx-terminology-editor at the hub pin.
+
+- [[components/lx-terminology-editor/docs/ux-improvements-plan|UX Improvements Plan]]

@@ -10,7 +10,8 @@ languages:
 - rust
 depends_on: []
 used_by:
-- '[[endoreg-db]]'
+- '[[components/endoreg-db|endoreg-db]]'
+docs_pages: 0
 repository: https://github.com/wg-lux/lx-report-generator
 hub_pin: v0.1.2
 generated: true
@@ -22,7 +23,7 @@ generated: true
 Rust PDF renderer that produces structured clinical reports from typed payloads.
 
 - **Depends on:** none
-- **Used by:** [[endoreg-db]]
+- **Used by:** [[components/endoreg-db|endoreg-db]]
 - **Issues:** [lx-report-generator/issues](https://github.com/wg-lux/lx-report-generator/issues)
 
 ## lx-report-generator

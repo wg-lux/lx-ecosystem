@@ -73,7 +73,10 @@
     ruff-format.enable = true;
     actionlint.enable = true;
     check-yaml.enable = true;
-    end-of-file-fixer.enable = true;
+    end-of-file-fixer = {
+      enable = true;
+      excludes = [ "^docs/components/" ]; # generated copies must match their sources
+    };
     lx-eco-check = {
       enable = true;
       name = "ecosystem.yml, .gitmodules and hub standards";

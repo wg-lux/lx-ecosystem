@@ -10,10 +10,11 @@ languages:
 - python
 - rust
 depends_on:
-- '[[lx-data-models]]'
+- '[[components/lx-data-models|lx-data-models]]'
 used_by:
-- '[[endoreg-db]]'
-- '[[lx-annotate]]'
+- '[[components/endoreg-db|endoreg-db]]'
+- '[[components/lx-annotate|lx-annotate]]'
+docs_pages: 12
 repository: https://github.com/wg-lux/lx-anonymizer
 hub_pin: v1.1.7
 generated: true
@@ -24,8 +25,8 @@ generated: true
 
 De-identification of reports, endoscopy video and DICOM, with OCR/LLM-assisted PHI detection.
 
-- **Depends on:** [[lx-data-models]]
-- **Used by:** [[endoreg-db]] · [[lx-annotate]]
+- **Depends on:** [[components/lx-data-models|lx-data-models]]
+- **Used by:** [[components/endoreg-db|endoreg-db]] · [[components/lx-annotate|lx-annotate]]
 - **Issues:** [lx-anonymizer/issues](https://github.com/wg-lux/lx-anonymizer/issues)
 
 ## LX Anonymizer
@@ -574,3 +575,21 @@ Released under the [MIT License](https://github.com/wg-lux/lx-anonymizer/blob/ma
 
 ### Contact
 Questions? Email lux@coloreg.de .
+
+## Documentation
+
+12 pages imported from `docs/` of lx-anonymizer at the hub pin.
+
+- [[components/lx-anonymizer/docs/agent_context|Hierarchical agent context]]
+- [[components/lx-anonymizer/docs/README|LX Anonymizer documentation]]
+- [[components/lx-anonymizer/docs/midi-b-evaluation-2026-07-14|MIDI-B anonymization evaluation — 2026-07-14]]
+- [[components/lx-anonymizer/docs/MODEL_CALLS_AND_DECISIONS|Model calls and decision flow]]
+- [[components/lx-anonymizer/docs/NVENC_ACCELERATION|NVIDIA NVENC acceleration]]
+- [[components/lx-anonymizer/docs/OCR_BACKEND_EVALUATION|OCR Backend Matrix Evaluation]]
+- [[components/lx-anonymizer/docs/phi-region-detector-training|PHI region detector training]]
+- [[components/lx-anonymizer/docs/report_pipeline_concurrency_contract|Parallelitäts- und Integrationsvertrag für die Berichtsanonymisierung]]
+- [[components/lx-anonymizer/docs/RUST_PORT_PLAN|Rust port plan: inventory and phased migration]]
+- [[components/lx-anonymizer/docs/VIDEO_IMPORT_CONCURRENCY_CONTRACT|Video Import Concurrency Contract for `lx-anonymizer`]]
+- **guides/**
+  - [[components/lx-anonymizer/docs/guides/luxnix-ollama|LuxNix Ollama models]]
+  - [[components/lx-anonymizer/docs/guides/model-loading|Model loading and fallback]]

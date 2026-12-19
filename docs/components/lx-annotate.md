@@ -10,11 +10,12 @@ languages:
 - python
 - typescript
 depends_on:
-- '[[endoreg-db]]'
-- '[[lx-anonymizer]]'
-- '[[lx-data-models]]'
+- '[[components/endoreg-db|endoreg-db]]'
+- '[[components/lx-anonymizer|lx-anonymizer]]'
+- '[[components/lx-data-models|lx-data-models]]'
 used_by:
-- '[[luxnix]]'
+- '[[components/luxnix|luxnix]]'
+docs_pages: 42
 repository: https://github.com/wg-lux/lx-annotate
 hub_pin: v1.9.6
 generated: true
@@ -25,8 +26,8 @@ generated: true
 
 Reporting and annotation platform (Django + Vue) for reviewing and correcting model output.
 
-- **Depends on:** [[endoreg-db]] · [[lx-anonymizer]] · [[lx-data-models]]
-- **Used by:** [[luxnix]]
+- **Depends on:** [[components/endoreg-db|endoreg-db]] · [[components/lx-anonymizer|lx-anonymizer]] · [[components/lx-data-models|lx-data-models]]
+- **Used by:** [[components/luxnix|luxnix]]
 - **Issues:** [lx-annotate/issues](https://github.com/wg-lux/lx-annotate/issues)
 
 ## LX-Annotate
@@ -351,3 +352,53 @@ and quarantine workflow are maintained in the endoreg-db
 ### License
 
 MIT. See `LICENSE`.
+
+## Documentation
+
+42 pages imported from `docs/` of lx-annotate at the hub pin.
+
+- [[components/lx-annotate/docs/index|lx-annotate Documentation]]
+- [[components/lx-annotate/docs/agent_context|Hierarchical agent context]]
+- [[components/lx-annotate/docs/lx-annotate-threat-model|LX ecosystem security and privacy audit · 18 December 2026]]
+- [[components/lx-annotate/docs/dependencies|LX-Annotate dependency inventory]]
+- [[components/lx-annotate/docs/SETUP_GUIDE|Local development setup]]
+- **api/**
+  - [[components/lx-annotate/docs/api/index|API Reference]]
+- **guides/**
+  - [[components/lx-annotate/docs/guides/ai-training-data-export|AI Training Data Export]]
+  - [[components/lx-annotate/docs/guides/ai-readiness|AI readiness for evidence review]]
+  - [[components/lx-annotate/docs/guides/anonymization-validation-correction-workflow|Anonymization Validation and Correction Workflow]]
+  - [[components/lx-annotate/docs/guides/frontend-rust-webassembly|Choosing Rust and WebAssembly for frontend code]]
+  - [[components/lx-annotate/docs/guides/core-concept-contract|Core Concept Contract]]
+  - [[components/lx-annotate/docs/guides/core-concept-readiness-verdict|Core Concept Readiness Verdict]]
+  - [[components/lx-annotate/docs/guides/core-concept-type-matrix|Core Concept Type Matrix]]
+  - [[components/lx-annotate/docs/guides/deidentification|De-identification evidence and release limits]]
+  - [[components/lx-annotate/docs/guides/deployment-strategy|Deployment Strategy]]
+  - [[components/lx-annotate/docs/guides/dtypes-findings-migration|Dtypes Findings Migration (Incremental, Endoreg-Safe)]]
+  - [[components/lx-annotate/docs/guides/encrypted-storage-process|Encrypted Storage Process]]
+  - [[components/lx-annotate/docs/guides/encrypted-model-weights-inference|Encrypted model weights in inference]]
+  - [[components/lx-annotate/docs/guides/general-documentation|Explore LX-Annotate]]
+  - [[components/lx-annotate/docs/guides/frame-annotation-availability|Frame Annotation Availability]]
+  - [[components/lx-annotate/docs/guides/asset-deployment|Frontend Asset Deployment Contract]]
+  - [[components/lx-annotate/docs/guides/frontend-workflow-agent-contracts|Frontend Workflow Contracts For Agents]]
+  - [[components/lx-annotate/docs/guides/terminology-delivery|Governed terminology delivery]]
+  - [[components/lx-annotate/docs/guides/hub-export-workflow|Hub Export Workflow]]
+  - [[components/lx-annotate/docs/guides/hub-remote-access|Hub Remote Access]]
+  - [[components/lx-annotate/docs/guides/hub-storage-load-balancing|Hub storage load balancing and production-test runbook]]
+  - [[components/lx-annotate/docs/guides/release-readiness|LX release readiness, 18 December 2026]]
+  - [[components/lx-annotate/docs/guides/media-workflow-frontend-contract|Media Workflow Frontend Contract]]
+  - [[components/lx-annotate/docs/guides/watcher-scans|One-shot watcher discovery]]
+  - [[components/lx-annotate/docs/guides/openapi-type-generation|OpenAPI type generation]]
+  - [[components/lx-annotate/docs/guides/package-kinds|Package kinds in lx-annotate]]
+  - [[components/lx-annotate/docs/guides/pypi|PyPI Publishing]]
+  - [[components/lx-annotate/docs/guides/reporting-template-requirements-page|Reporting Template & Requirement Sets Page (TemplateRequirementsPage)]]
+  - [[components/lx-annotate/docs/guides/reporting-shell-aaa-testing|ReportingShell AAA Testing Contract]]
+  - [[components/lx-annotate/docs/guides/runtime-environment-contract-test|Runtime environment migration and rollback record]]
+  - [[components/lx-annotate/docs/guides/secret-rotation|Secret rotation integration]]
+  - [[components/lx-annotate/docs/guides/secure-backup-disaster-recovery|Secure Backup and Disaster Recovery]]
+  - [[components/lx-annotate/docs/guides/segment-annotation-workflow|Segment Annotation Workflow]]
+  - [[components/lx-annotate/docs/guides/storage-monitor|Storage monitoring center]]
+  - [[components/lx-annotate/docs/guides/study-label-configuration|Study annotation labels]]
+  - [[components/lx-annotate/docs/guides/wheel-deployment|Wheel Deployment]]
+- **keep/**
+  - [[components/lx-annotate/docs/keep/NON_DELETION|Non-deletion marker (for cleanup / trash-crew agents)]]

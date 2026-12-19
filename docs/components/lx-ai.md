@@ -9,9 +9,10 @@ package: lx-ai
 languages:
 - python
 depends_on:
-- '[[endoreg-db]]'
-- '[[lx-data-models]]'
+- '[[components/endoreg-db|endoreg-db]]'
+- '[[components/lx-data-models|lx-data-models]]'
 used_by: []
+docs_pages: 4
 repository: https://github.com/wg-lux/lx-ai
 hub_pin: v0.1.4
 generated: true
@@ -22,7 +23,7 @@ generated: true
 
 Training and inference of AI models on data managed by endoreg-db.
 
-- **Depends on:** [[endoreg-db]] · [[lx-data-models]]
+- **Depends on:** [[components/endoreg-db|endoreg-db]] · [[components/lx-data-models|lx-data-models]]
 - **Used by:** none
 - **Issues:** [lx-ai/issues](https://github.com/wg-lux/lx-ai/issues)
 
@@ -972,3 +973,14 @@ lx-ai/
 MIT License © 2025 AG-Lux
 
 See `LICENSE` for details.
+
+## Documentation
+
+4 pages imported from `docs/` of lx-ai at the hub pin.
+
+- [[components/lx-ai/docs/index|lx-dtypes Documentation]]
+- **api/**
+  - [[components/lx-ai/docs/api/index|API Reference]]
+- **guides/**
+  - [[components/lx-ai/docs/guides/dates-and-times|1. Always Use Strong Typing (Not Strings)]]
+  - [[components/lx-ai/docs/guides/pydantic-cheatsheet|Usage]]

@@ -10,8 +10,9 @@ languages:
 - nix
 - python
 depends_on:
-- '[[lx-annotate]]'
+- '[[components/lx-annotate|lx-annotate]]'
 used_by: []
+docs_pages: 80
 repository: https://github.com/wg-lux/luxnix
 hub_pin: v2026.12.17
 generated: true
@@ -22,7 +23,7 @@ generated: true
 
 NixOS fleet configuration and deployment of the ecosystem on clinic hardware.
 
-- **Depends on:** [[lx-annotate]]
+- **Depends on:** [[components/lx-annotate|lx-annotate]]
 - **Used by:** none
 - **Issues:** [luxnix/issues](https://github.com/wg-lux/luxnix/issues)
 
@@ -156,3 +157,92 @@ For environments using the EndoReg stack:
 ### License
 
 MIT (see [LICENSE](https://github.com/wg-lux/luxnix/blob/main/LICENSE)).
+
+## Documentation
+
+80 pages imported from `docs/` of luxnix at the hub pin.
+
+- [[components/luxnix/docs/index|LuxNix Documentation]]
+- [[components/luxnix/docs/activation-failure-recovery|Activation failure recovery]]
+- [[components/luxnix/docs/admin-passwords|Admin Password Creation and Rotation]]
+- [[components/luxnix/docs/agent_context|Agent context]]
+- [[components/luxnix/docs/architecture|Architecture]]
+- [[components/luxnix/docs/autoconf|Autoconf pipeline]]
+- [[components/luxnix/docs/boot-storage-migration|Boot LUKS migration and recovery]]
+- [[components/luxnix/docs/boot-storage-recovery|Boot storage recovery]]
+- [[components/luxnix/docs/center-identity-salt-activation|Center identity salt activation]]
+- [[components/luxnix/docs/clinical-hub-transfer-guide|Clinical Guide: Sending Anonymized Data to the Central Hub]]
+- [[components/luxnix/docs/testing-nixtests|Configuration and Nixtest Suites]]
+- [[components/luxnix/docs/ci|Continuous integration]]
+- [[components/luxnix/docs/secret-rotation|Coordinated secret rotation]]
+- [[components/luxnix/docs/credential-backup|Credential backup before root migration]]
+- [[components/luxnix/docs/database-ownership|Database Ownership and Legacy Names]]
+- [[components/luxnix/docs/deploying-services-lx-annotate-style|Deploying A LuxNix Service `lx-annotate`-Style]]
+- [[components/luxnix/docs/deployment-guide|Deployment Guide]]
+- [[components/luxnix/docs/development|Development]]
+- [[components/luxnix/docs/docker-compose|Documentation Docker Compose example]]
+- [[components/luxnix/docs/boot-storage-map|Encrypted storage map]]
+- [[components/luxnix/docs/boot-storage-quickstart|Encrypted storage setup]]
+- [[components/luxnix/docs/Luxnix_Setup.excalidraw|Excalidraw Data]]
+- [[components/luxnix/docs/external-storage-detection|External storage detection]]
+- [[components/luxnix/docs/secure-boot|Fleet Secure Boot with a controller-held key]]
+- [[components/luxnix/docs/getting-started|Getting Started]]
+- [[components/luxnix/docs/glossary|Glossary]]
+- [[components/luxnix/docs/hls-backfill-dispatch|HLS backfill dispatch]]
+- [[components/luxnix/docs/hardware-setup|Hardware Setup]]
+- [[components/luxnix/docs/vault-maintainer-operations|HashiCorp Vault Maintainer Notes]]
+- [[components/luxnix/docs/vault-owner-immediate-actions|HashiCorp Vault Owner Operations]]
+- [[components/luxnix/docs/hub-secret-delivery|Hub Secret Delivery]]
+- [[components/luxnix/docs/infrastructure-state-boundary|Infrastructure and Application State Boundary]]
+- [[components/luxnix/docs/install-wizard-handoff|Install wizard handoff]]
+- [[components/luxnix/docs/package-management|Installing and owning packages]]
+- [[components/luxnix/docs/lx-annotate-hub-export-mtls-consumer-walkthrough|LX-Annotate hub-export mTLS consumer enrollment]]
+- [[components/luxnix/docs/lx-annotate-encrypted-data|LX-Annotate storage on LuxNix]]
+- [[components/luxnix/docs/virtualization-guide|LuxNix Virtualization Configuration Guide]]
+- [[components/luxnix/docs/vault-setup|Luxnix Vault Overview and Bootstrap Guide]]
+- [[components/luxnix/docs/machine-secrets-checklist|Machine setup secrets checklist]]
+- [[components/luxnix/docs/documentation|Maintaining documentation]]
+- [[components/luxnix/docs/network-architecture|Network Architecture]]
+- [[components/luxnix/docs/network-resolution|Network Resolution]]
+- [[components/luxnix/docs/network-topology|Network source map]]
+- [[components/luxnix/docs/nix-quality|Nix quality checks]]
+- [[components/luxnix/docs/nixos-version-bump|NixOS and Nixpkgs Version Bump]]
+- [[components/luxnix/docs/changelog|Operator change notes]]
+- [[components/luxnix/docs/sops-application-secrets|Production setup: application secrets with sops-nix]]
+- [[components/luxnix/docs/migration-environment|RAM migration environment]]
+- [[components/luxnix/docs/vault-server-rebuild|Rebuild `gs-02` HashiCorp Vault After Loss of the Unseal Share]]
+- [[components/luxnix/docs/lx-annotate-remote-tunnel|Remote annotation tunnel]]
+- [[components/luxnix/docs/remote-unlock-laptop|Remote root unlock on a laptop]]
+- [[components/luxnix/docs/root-integrity-prototype|Root integrity prototype]]
+- [[components/luxnix/docs/ssh-host-identity|SSH Host Identity]]
+- [[components/luxnix/docs/openbao|Secrets Server Backend: Vault or OpenBao]]
+- [[components/luxnix/docs/storage-arrays|Storage arrays]]
+- [[components/luxnix/docs/system-feature-tracking|System feature tracking]]
+- [[components/luxnix/docs/legacy-storage-recovery|Unmigrated hosts: legacy storage until boot-LUKS]]
+- [[components/luxnix/docs/access-management|User Roles]]
+- [[components/luxnix/docs/vault-hub-machine-enrollment|Vault-backed hub enrollment]]
+- [[components/luxnix/docs/lx-annotate-cluster-readiness|lx-annotate Cluster Readiness Review]]
+- [[components/luxnix/docs/lx-annotate-secure-hls|lx-annotate Secure HLS: Architecture, Operations, and Incident Response]]
+- **Nixicle reference/**
+  - [[components/luxnix/docs/Nixicle reference/index|home lab docs]]
+- **guides/**
+  - [[components/luxnix/docs/guides/aglnet-vpn-certificates|AGLNet VPN certificates, step by step]]
+  - [[components/luxnix/docs/guides/cuda-source-builds|CUDA source builds after the NixOS 26.05 update]]
+  - [[components/luxnix/docs/guides/clinical-readiness-review|Clinical readiness review]]
+  - [[components/luxnix/docs/guides/llm-status|GPU server LLM API readiness and sampled availability]]
+  - [[components/luxnix/docs/guides/llm-configuration|LLM configuration]]
+  - [[components/luxnix/docs/guides/lx-terminology|LX Terminology package hosting and publication]]
+  - [[components/luxnix/docs/guides/lx-package-channel|LX package channel]]
+  - [[components/luxnix/docs/guides/lx-annotate-configuration-ownership-audit|LX-Annotate configuration ownership investigation]]
+  - [[components/luxnix/docs/guides/lx-annotate-monitoring|LX-Annotate operational timing and monitoring]]
+  - [[components/luxnix/docs/guides/lx-annotate-wheel-startup|LX-Annotate wheel startup]]
+  - [[components/luxnix/docs/guides/gc-02-boot-repair|gc-02 boot and authentication repair — 2026-11-04]]
+  - [[components/luxnix/docs/guides/gc-02-memory-protection|gc-02 memory protection]]
+  - [[components/luxnix/docs/guides/gc-02-reporting-llm|gc-02 reporting LLM]]
+  - [[components/luxnix/docs/guides/gc-10-boot-applicability|gc-10 boot applicability review — 2026-11-05]]
+  - [[components/luxnix/docs/guides/s-01-installation-steps|s-01 fresh installation: log and remaining steps (2026-12-16)]]
+  - [[components/luxnix/docs/guides/s-01-ssh-deployment-log|s-01 reinstallation over SSH: deployment log (2026-12-16)]]
+- **operations/**
+  - [[components/luxnix/docs/operations/gs-02-local-redis-broker|gs-02 Local Redis Broker Recovery]]
+- **tasks/**
+  - [[components/luxnix/docs/tasks/todo|To do]]

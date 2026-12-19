@@ -9,8 +9,9 @@ in the hub and applied to every component:
 |---|---|---|
 | Shared standards (branching, security policy, workflow callers, Dependabot config) | `standards/`, `scripts/lx_eco.py` | [[quality\|Quality and CI]] |
 | Reusable CI and security workflows | `.github/workflows/reusable-*.yml` | [[quality\|Quality and CI]], [[security\|Security]] |
-| Automated dependency updates | generated `dependabot.yml`, lockfile maintenance | [[dependencies\|Dependencies]] |
+| Automated dependency updates | generated `dependabot.yml`, lockfile maintenance | [[maintenance/dependencies\|Dependencies]] |
 | Weekly health report | `health.yml`, `lx-eco report` | [[recurring-tasks\|Recurring tasks]] |
+| Component documentation in the vault | `lx-eco docs`, `docs-refresh.yml` | [[component-docs\|Component documentation]] |
 
 Ecosystem releases bind it together: a release is only cut when every pin is a
 tagged component release and the health report shows no critical or high
