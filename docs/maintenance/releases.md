@@ -24,7 +24,10 @@ Components release independently, following BRANCHING.md. The hub releases a
 5. Update `version` in `pyproject.toml` and `CITATION.cff` (plus `date-released`),
    and add release notes as `docs/releases/vYYYY.MM.N.md`
    listing every component version (copy the `lx-eco status` table).
-6. Release PR `prototype` → `main` (merge commit), tag `vYYYY.MM.N`, publish a
-   GitHub release.
+6. Wait for the daily promotion (or run it by hand) until `main` contains the
+   release commit, then tag it `vYYYY.MM.N` on `main` and publish a GitHub
+   release. Do not open a `prototype` → `main` merge-commit pull request: it
+   leaves `main` with a commit `prototype` lacks and stops the promotion until
+   `main` is merged back.
 7. Zenodo archives the release and assigns a DOI (enable the GitHub integration
    for `wg-lux/lx-ecosystem` once). Add the DOI badge to the README.
