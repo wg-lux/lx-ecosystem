@@ -12,6 +12,7 @@ repository-code: "https://github.com/wg-lux/lx-ecosystem"
 url: "https://wg-lux.github.io/lx-ecosystem/"
 license: MIT
 version: "2026.12.0"
+date-released: "2026-12-19"
 keywords:
   - endoscopy
   - clinical documentation

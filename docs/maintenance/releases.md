@@ -21,7 +21,8 @@ Components release independently, following BRANCHING.md. The hub releases a
 3. `lx-eco audit --fail-on high` passes for all components.
 4. Docs build (`ci:docs`), and workshop material for the release has been run
    through once.
-5. Update `version` in `pyproject.toml` and `CITATION.cff`, and add release notes
+5. Update `version` in `pyproject.toml` and `CITATION.cff` (plus `date-released`),
+   and add release notes as `docs/releases/vYYYY.MM.N.md`
    listing every component version (copy the `lx-eco status` table).
 6. Release PR `prototype` → `main` (merge commit), tag `vYYYY.MM.N`, publish a
    GitHub release.
