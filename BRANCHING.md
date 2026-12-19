@@ -65,8 +65,10 @@ Releases are deliberate and rare; a merge or a promotion never triggers one.
    workflow, if it has one, following its release instructions (the hub
    publishes a GitHub release and Zenodo archive instead of a wheel). Nothing
    else publishes.
-5. Only after a `release/<X.Y.Z>` pull request: merge `main` back into
-   `prototype`, so the next promotion can fast-forward.
+5. After any pull request merged into `main` (a `release/<X.Y.Z>` branch, a
+   hotfix, or a Dependabot security update): merge `main` back into
+   `prototype` right away, so the next promotion can fast-forward. Until then
+   it stops with an error, because `main` has a commit `prototype` lacks.
 
 Release dependencies before the packages that use them. Consumers pin published
 versions or tags, not `main`.
@@ -74,9 +76,9 @@ versions or tags, not `main`.
 ## Hotfixes
 
 Branch from `main`, raise the patch version, and open a pull request against
-`main`. Release it as above, then merge `main` back into `prototype` right away:
-until then the daily promotion stops with an error, because `main` has a commit
-that `prototype` lacks.
+`main`. Release it as above, then merge `main` back into `prototype` right away
+(step 5). Dependabot security pull requests against `main` need the same
+merge-back.
 
 ## Enforcement
 

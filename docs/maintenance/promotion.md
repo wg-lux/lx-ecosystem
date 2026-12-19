@@ -18,15 +18,20 @@ The policy is in BRANCHING.md; the decision is
 A run:
 
 1. Compares `main` with `prototype`. Nothing to do if they are identical. If
-   `main` has commits `prototype` lacks (an unmerged hotfix or release merge
-   commit), it fails with an error and changes nothing, even when `prototype`
-   has nothing new.
+   `main` has commits `prototype` lacks (an unmerged hotfix, release merge
+   commit or Dependabot security update), it fails with an error and changes
+   nothing, even when `prototype` has nothing new.
 2. Walks the newest 30 `prototype` commits and picks the first whose check runs
    and commit statuses have all finished successfully (skipped and neutral
    count as success). Commits with no check runs are never promoted. If the
    repository variable `LX_PROMOTE_REQUIRED_CHECKS` lists check names (one per
-   line, for example the main CI jobs), each must be present and successful,
-   so a commit whose CI has not started yet is not mistaken for a green one.
+   line, for example the main CI jobs), the standard caller passes it as the
+   `required-checks` input and each must be present and successful, so a
+   commit whose CI has not started yet is not mistaken for a green one. Names
+   match exactly as GitHub shows them, including matrix suffixes such as
+   `test (ubuntu-24.04)`, and must be unique across the repository's
+   workflows. Set it in every component: without it, any one finished
+   successful check can qualify a commit.
 3. Moves the `main` ref to that commit with a fast-forward-only API call.
 
 It has no checkout, build or test step, so a run costs seconds. It never edits
@@ -74,13 +79,15 @@ drop `main` from the `push` triggers of test workflows, and keep heavy jobs
    pull request rule), so use rulesets.
 4. Roll out the caller: `lx-eco standards --diff`, then `--write`, and open a
    `chore/standards` pull request against `prototype` in each component.
-4. Bootstrap once per component. Scheduled and manual runs both need the
+5. Bootstrap once per component. Scheduled and manual runs both need the
    caller on the default branch, so `main` must catch up with `prototype` one
    last time by hand. Either fast-forward it as an admin
    (`git push origin origin/prototype:main`, which keeps both branches
    identical), or merge a `prototype` → `main` pull request with a merge
    commit and then merge `main` back into `prototype`; otherwise the first
    promotion stops because `main` has the merge commit.
+   The admin push is rejected while the `main` pull request ruleset is
+   active; push first, or switch that ruleset to *Evaluate* for the push.
 6. Run the workflow by hand with dry run on, check the job summary, then let
    the schedule take over.
 
