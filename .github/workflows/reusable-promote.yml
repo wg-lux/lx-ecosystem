@@ -114,14 +114,38 @@ jobs:
           chosen=""
           for sha in $candidates; do
             [ "$sha" = "$target_sha" ] && break
-            [ "$(gh api "repos/$REPO/compare/$TARGET...$sha" --jq .status)" = "ahead" ] || continue
+            # Assign first, so a failed API call stops the run under set -e
+            # instead of silently skipping the commit.
+            rel=$(gh api "repos/$REPO/compare/$TARGET...$sha" --jq .status)
+            [ "$rel" = "ahead" ] || continue
 
-            runs=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" \
-              --jq "[.check_runs[] | select(.name as \$n | $ignore_json | index(\$n) | not)]")
+            # All pages of check runs: a failure on a later page must block.
+            runs="[]"
+            page=1
+            while :; do
+              resp=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100&page=$page")
+              runs=$(jq -s '.[0] + .[1].check_runs' <(echo "$runs") <(echo "$resp"))
+              expected=$(jq .total_count <<<"$resp")
+              got=$(jq length <<<"$runs")
+              [ "$(jq '.check_runs | length' <<<"$resp")" -gt 0 ] && [ "$got" -lt "$expected" ] || break
+              page=$((page + 1))
+            done
+            if [ "$got" -lt "$expected" ]; then
+              echo "::error::Read $got of $expected check runs for $sha; refusing to judge it."
+              exit 1
+            fi
+            runs=$(jq --argjson ignore "$ignore_json" '[.[] | select(.name | IN($ignore[]) | not)]' <<<"$runs")
             total=$(jq length <<<"$runs")
             pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
             failed=$(jq '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not))] | length' <<<"$runs")
-            statuses=$(gh api "repos/$REPO/commits/$sha/status" --jq '[.statuses[] | select(.state != "success")] | length')
+
+            # Combined status covers every commit status, not just the first page.
+            combined=$(gh api "repos/$REPO/commits/$sha/status")
+            if [ "$(jq .total_count <<<"$combined")" -eq 0 ] || [ "$(jq -r .state <<<"$combined")" = "success" ]; then
+              statuses=0
+            else
+              statuses=1
+            fi
 
             if [ "$total" -ge "$MIN_CHECKS" ] && [ "$pending" -eq 0 ] && [ "$failed" -eq 0 ] && [ "$statuses" -eq 0 ]; then
               chosen=$sha
