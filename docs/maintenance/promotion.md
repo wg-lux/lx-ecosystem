@@ -30,7 +30,7 @@ A run:
    commit whose CI has not started yet is not mistaken for a green one. Names
    match exactly as GitHub shows them, including matrix suffixes such as
    `test (ubuntu-24.04)`, and must be unique across the repository's
-   workflows. Set it in every component: without it, any one finished
+   workflows. Set it in every component and in the hub: without it, any one finished
    successful check can qualify a commit.
 3. Moves the `main` ref to that commit with a fast-forward-only API call.
 
@@ -82,12 +82,15 @@ drop `main` from the `push` triggers of test workflows, and keep heavy jobs
 5. Bootstrap once per component. Scheduled and manual runs both need the
    caller on the default branch, so `main` must catch up with `prototype` one
    last time by hand. Either fast-forward it as an admin
-   (`git push origin origin/prototype:main`, which keeps both branches
+   (`git fetch origin prototype && git push origin origin/prototype:main`,
+   which keeps both branches
    identical), or merge a `prototype` → `main` pull request with a merge
    commit and then merge `main` back into `prototype`; otherwise the first
    promotion stops because `main` has the merge commit.
    The admin push is rejected while the `main` pull request ruleset is
-   active; push first, or switch that ruleset to *Evaluate* for the push.
+   active; push first, or switch that ruleset to *Evaluate* for the push
+   and set it back to *Active* right after, whether or not the push
+   succeeded. Check the ruleset list shows it active before moving on.
 6. Run the workflow by hand with dry run on, check the job summary, then let
    the schedule take over.
 

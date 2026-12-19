@@ -25,7 +25,8 @@ Components release independently, following BRANCHING.md. The hub releases a
    and add release notes as `docs/releases/vYYYY.MM.N.md`
    listing every component version (copy the `lx-eco status` table).
 6. Wait for the daily promotion (or run it by hand) until `main` contains the
-   release commit, then tag it `vYYYY.MM.N` on `main` and publish a GitHub
+   release commit, then tag the commit `main` points to as `vYYYY.MM.N`
+   (check its version and release notes still match) and publish a GitHub
    release. Do not open a `prototype` → `main` merge-commit pull request: it
    leaves `main` with a commit `prototype` lacks and stops the promotion until
    `main` is merged back.
