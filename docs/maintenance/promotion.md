@@ -74,13 +74,15 @@ drop `main` from the `push` triggers of test workflows, and keep heavy jobs
    pull request rule), so use rulesets.
 4. Roll out the caller: `lx-eco standards --diff`, then `--write`, and open a
    `chore/standards` pull request against `prototype` in each component.
-4. Bootstrap once per component. Scheduled and manual runs both need the
+5. Bootstrap once per component. Scheduled and manual runs both need the
    caller on the default branch, so `main` must catch up with `prototype` one
    last time by hand. Either fast-forward it as an admin
    (`git push origin origin/prototype:main`, which keeps both branches
    identical), or merge a `prototype` → `main` pull request with a merge
    commit and then merge `main` back into `prototype`; otherwise the first
    promotion stops because `main` has the merge commit.
+   The admin push is rejected while the `main` pull request ruleset is
+   active; push first, or switch that ruleset to *Evaluate* for the push.
 6. Run the workflow by hand with dry run on, check the job summary, then let
    the schedule take over.
 
