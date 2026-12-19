@@ -963,10 +963,9 @@ def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> 
             '      time: "05:00"',
             f"      timezone: {timezone}",
         ]
-        if name != "gitsubmodule":
-            # Supply-chain hygiene: wait a week before adopting a new release.
-            # Security updates are not delayed by the cooldown.
-            lines += ["    cooldown:", "      default-days: 7"]
+        # Supply-chain hygiene: wait a week before adopting a new release (for
+        # gitsubmodule: a new component release). Security updates are not delayed.
+        lines += ["    cooldown:", "      default-days: 7"]
         lines += [
             "    open-pull-requests-limit: 5",
             "    labels: [dependencies]",
