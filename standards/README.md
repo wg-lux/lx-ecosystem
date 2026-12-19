@@ -9,6 +9,7 @@ component.
 | `SECURITY.md` | `SECURITY.md` | Template: `{{name}}`, `{{package}}`, `{{org}}`, `{{hub}}`. |
 | `workflows/branch-policy.yml` | `.github/workflows/branch-policy.yml` | Calls `reusable-branch-policy.yml`. |
 | `workflows/security.yml` | `.github/workflows/security.yml` | Calls `reusable-security.yml`. |
+| `workflows/promote.yml` | `.github/workflows/promote.yml` | Calls `reusable-promote.yml`; daily fast-forward of `main`. Needs the promotion app, see `docs/maintenance/promotion.md`. |
 | _(generated)_ | `.github/dependabot.yml` | Rendered per component by `lx_eco.py dependabot` from the files it finds. |
 
 ## Rolling out a change

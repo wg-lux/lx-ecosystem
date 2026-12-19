@@ -12,14 +12,16 @@ components, and the weekly health report flags copies that have drifted.
 
 | Branch | Purpose | Starts from | Merges into |
 | --- | --- | --- | --- |
-| `main` | Released, deployable code | - | - |
-| `prototype` | Integration of finished work | `main` | `main`, by release pull request |
+| `main` | Tested state of `prototype`, promoted daily; releases are tags on it | `prototype` (fast-forward) | - |
+| `prototype` | Integration of finished work | `main` | `main`, by daily fast-forward |
 | `feature/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>` | One focused change | `prototype` | `prototype` |
 | `release/<X.Y.Z>` | Optional stabilization while `prototype` moves on | `prototype` | `main`, then `prototype` |
 | `hotfix/<topic>` | Urgent correction of a released version | `main` | `main`, then `prototype` |
 
 `main` and `prototype` are permanent. Delete all other branches after merging.
 Do not push directly to `main`, and never force-push `main` or `prototype`.
+Only the daily promotion moves `main` (apart from hotfix and release pull
+requests).
 
 ## Everyday changes
 
@@ -34,26 +36,45 @@ Open a pull request against `prototype`. Merge it when the checks pass and a
 maintainer has reviewed it. Prefer squash merges here. Keep branches short-lived
 and update them from `prototype` often.
 
+## Daily promotion
+
+Once a day the `Daily promotion` workflow (a thin caller of the hub's reusable
+`promote` workflow) fast-forwards `main` to the newest commit on `prototype`
+whose CI checks have all passed. It does not build or test anything itself: it
+reuses the results CI already reported for that commit on `prototype`, so it
+costs seconds of runner time. If no commit is green, `main` stays where it is.
+If `main` has commits that `prototype` lacks, the run fails and changes nothing.
+
+Promotion is not a release. It never changes a version, creates a tag or
+publishes a package, and a commit on `main` is not a published version.
+Run the workflow by hand (`workflow_dispatch`, dry run by default) to see what
+it would promote, or to promote before a release without waiting a day.
+
 ## Releases
 
-1. On `prototype` or `release/<X.Y.Z>`, set the version and update the changelog,
-   if the repository has one.
-2. Open a pull request against `main`. Use a **merge commit**, not a squash or
-   rebase, so that `main` and `prototype` keep a shared history.
-3. Tag the resulting commit on `main` as `v<X.Y.Z>`. The tag must match the
+Releases are deliberate and rare; a merge or a promotion never triggers one.
+
+1. On a branch from `prototype`, set the version and update the changelog, if
+   the repository has one. Merge it into `prototype` as usual.
+2. Wait for the daily promotion, or run it by hand, until `main` contains that
+   commit. For stabilization while `prototype` moves on, use `release/<X.Y.Z>`
+   and a pull request against `main` with a **merge commit** instead.
+3. Tag the release commit on `main` as `v<X.Y.Z>`. The tag must match the
    package version. Never move or reuse a published tag.
-4. Build and publish the wheel from that tag, following the repository's
-   release instructions.
-5. Merge `main` back into `prototype`.
+4. The tag (or the GitHub release for it) starts the repository's publish
+   workflow, which builds and uploads the wheel. Nothing else publishes.
+5. Only after a `release/<X.Y.Z>` pull request: merge `main` back into
+   `prototype`, so the next promotion can fast-forward.
 
 Release dependencies before the packages that use them. Consumers pin published
-versions, not branches.
+versions or tags, not `main`.
 
 ## Hotfixes
 
 Branch from `main`, raise the patch version, and open a pull request against
-`main`. Release it as above, then merge `main` back into `prototype` so that the
-next release keeps the correction.
+`main`. Release it as above, then merge `main` back into `prototype` right away:
+until then the daily promotion stops with an error, because `main` has a commit
+that `prototype` lacks.
 
 ## Enforcement
 
@@ -64,4 +85,5 @@ branches are also accepted, because security updates target the default branch.
 
 The workflow cannot block direct pushes. Maintainers must also protect `main`
 and `prototype` in the GitHub repository settings: require a pull request and
-passing checks, and disallow force pushes and deletion.
+passing checks, and disallow force pushes and deletion. On `main`, allow only
+the promotion GitHub App to bypass the pull request rule.

@@ -12,8 +12,8 @@ org: wg-lux
 hub: lx-ecosystem
 
 defaults:
-  # Branch that holds released code. Submodules track it, so Dependabot's
-  # gitsubmodule updates only ever propose released commits (see BRANCHING.md).
+  # Branch the submodules track. Since daily promotion (ADR 0003) it holds tested,
+  # not only released, commits: pins must still be tags (`lx-eco status --strict`).
   track: main
   # Branch that version updates target (BRANCHING.md: everyday changes go to prototype).
   target_branch: prototype
