@@ -35,6 +35,16 @@ on:
           (for example a scheduled Scorecard run).
         type: string
         default: ""
+      required-checks:
+        description: >-
+          Newline-separated check run names that must be present and successful
+          on a commit before it is promoted (for example the component's main
+          CI jobs). Names are matched exactly as GitHub shows them, including a
+          matrix suffix such as "test (ubuntu-24.04)"; use names that are
+          unique across the repository's workflows. Empty means any set of
+          passing checks counts.
+        type: string
+        default: ""
       min-checks:
         description: Minimum number of finished check runs a commit needs. Protects against promoting untested commits.
         type: number
@@ -85,6 +95,7 @@ jobs:
           SOURCE: ${{ inputs.source }}
           TARGET: ${{ inputs.target }}
           IGNORE: ${{ inputs.ignore-checks }}
+          REQUIRED: ${{ inputs.required-checks }}
           MIN_CHECKS: ${{ inputs.min-checks }}
           MAX_CANDIDATES: ${{ inputs.max-candidates }}
           DRY_RUN: ${{ inputs.dry-run }}
@@ -96,11 +107,11 @@ jobs:
           target_sha=$(gh api "repos/$REPO/branches/$TARGET" --jq .commit.sha)
           state=$(gh api "repos/$REPO/compare/$TARGET...$SOURCE" --jq .status)
           case "$state" in
-            identical|behind)
-              summary "Nothing to promote: \`$TARGET\` already contains \`$SOURCE\`."
+            identical)
+              summary "Nothing to promote: \`$TARGET\` and \`$SOURCE\` are identical."
               exit 0 ;;
-            diverged)
-              echo "::error::$TARGET has commits that $SOURCE lacks. Merge $TARGET into $SOURCE (BRANCHING.md, Hotfixes); nothing was changed."
+            behind|diverged)
+              echo "::error::$TARGET has commits that $SOURCE lacks ($state). Merge $TARGET into $SOURCE (BRANCHING.md, Hotfixes); nothing was changed."
               exit 1 ;;
             ahead) ;;
             *) echo "::error::Unexpected compare status '$state'"; exit 1 ;;
@@ -109,7 +120,8 @@ jobs:
           # Newest first. Commits without check runs (for example the individual
           # commits of a merged branch) are skipped because of MIN_CHECKS.
           candidates=$(gh api "repos/$REPO/commits?sha=$SOURCE&per_page=$MAX_CANDIDATES" --jq '.[].sha')
-          ignore_json=$(jq -Rn --arg s "$IGNORE" '$s | split("\n") | map(select(length > 0))')
+          ignore_json=$(jq -Rn --arg s "$IGNORE" '$s | split("\n") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))')
+          required_json=$(jq -Rn --arg s "$REQUIRED" '$s | split("\n") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))')
 
           chosen=""
           for sha in $candidates; do
@@ -138,6 +150,9 @@ jobs:
             total=$(jq length <<<"$runs")
             pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
             failed=$(jq '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not))] | length' <<<"$runs")
+            # Required checks must exist and have succeeded (not merely skipped).
+            missing=$(jq --argjson req "$required_json" \
+              '[$req[] as $r | select([.[] | select(.name == $r and .status == "completed" and .conclusion == "success")] | length == 0)] | length' <<<"$runs")
 
             # Combined status covers every commit status, not just the first page.
             combined=$(gh api "repos/$REPO/commits/$sha/status")
@@ -147,11 +162,11 @@ jobs:
               statuses=1
             fi
 
-            if [ "$total" -ge "$MIN_CHECKS" ] && [ "$pending" -eq 0 ] && [ "$failed" -eq 0 ] && [ "$statuses" -eq 0 ]; then
+            if [ "$total" -ge "$MIN_CHECKS" ] && [ "$pending" -eq 0 ] && [ "$failed" -eq 0 ] && [ "$missing" -eq 0 ] && [ "$statuses" -eq 0 ]; then
               chosen=$sha
               break
             fi
-            echo "skip ${sha:0:12}: checks=$total pending=$pending failed=$failed statuses_not_success=$statuses"
+            echo "skip ${sha:0:12}: checks=$total pending=$pending failed=$failed missing_required=$missing statuses_not_success=$statuses"
           done
 
           if [ -z "$chosen" ]; then
