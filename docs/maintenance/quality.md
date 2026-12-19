@@ -1,4 +1,6 @@
-# Quality and CI
+---
+title: "Quality and CI"
+---
 
 ## Reusable workflows
 

@@ -1,4 +1,6 @@
-# Ecosystem releases
+---
+title: "Ecosystem releases"
+---
 
 Components release independently, following BRANCHING.md. The hub releases a
 **tested combination** of component versions with calendar versioning:

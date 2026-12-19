@@ -13,8 +13,7 @@ as git submodules under `components/`.
 | `standards/` | Canonical BRANCHING.md, SECURITY.md template, workflow callers | yes; roll out with `lx-eco standards --write` |
 | `.github/workflows/reusable-*.yml` | CI/security logic called by every component | yes; affects all components on their next run |
 | `scripts/lx_eco.py` | Maintenance CLI | yes; add tests in `tests/` |
-| `docs/` | MkDocs site; `docs/components/` is generated | yes, except generated pages |
-| `workshops/` | Workshop material, one folder per event | yes |
+| `docs/` | Obsidian vault, published with Quartz; `docs/components/` is generated | yes, except generated pages |
 
 Each component has its own `AGENTS.md`/`CLAUDE.md`. Read it before editing
 that component; its rules override this file inside `components/<name>/`.
@@ -48,6 +47,10 @@ across the workspace.
 - Third-party GitHub Actions are pinned by full commit SHA with a version comment.
   The hub's own reusable workflows are referenced as `@main`.
 - Branching follows `BRANCHING.md`: work on `feature/*` from `prototype`.
+- Documentation pages in `docs/` start with YAML properties including `title`
+  (no H1), link with `[[wikilinks]]` (escape `|` as `\|` inside tables), and
+  never link into `templates/` or `private/`. `lx-eco check` enforces this.
+  Decision records in `docs/decisions/` need `status` and `date`.
 - No patient data, credentials or tokens anywhere: code, tests, fixtures, logs,
   issues, documentation.
 
@@ -56,6 +59,7 @@ across the workspace.
 ```bash
 uv run pytest                              # tests for the CLI
 uv run ruff check . && uv run ruff format --check .
-uv run python scripts/lx_eco.py check      # manifest, submodules, hub standards
-uv run python scripts/lx_eco.py docs && uv run mkdocs build --strict
+uv run python scripts/lx_eco.py check      # manifest, submodules, standards, vault
+uv run python scripts/lx_eco.py docs       # regenerate component pages
+devenv tasks run ci:docs                   # Quartz build of the vault
 ```

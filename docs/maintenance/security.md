@@ -1,4 +1,6 @@
-# Security monitoring
+---
+title: "Security monitoring"
+---
 
 The ecosystem handles clinical data, so vulnerabilities are monitored in layers.
 Each layer catches what the previous one misses.

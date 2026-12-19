@@ -252,3 +252,66 @@ def test_failing_workflows_uses_latest_run_per_file_and_skips_dependabot_jobs():
 def test_unreachable_repository_yields_one_item():
     items = lx_eco.action_items([lx_eco.Audit(component="lx-ecosystem", visibility="unreachable (HTTP 404)")], [])
     assert items == ["lx-ecosystem: repository unreachable (HTTP 404)"]
+
+
+# ----------------------------------------------------------------- vault
+
+
+def write(vault: Path, rel: str, text: str) -> None:
+    path = vault / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+@pytest.mark.parametrize(
+    ("inner", "target"),
+    [
+        ("page", "page"),
+        ("folder/page#Heading", "folder/page"),
+        ("page|Label", "page"),
+        ("page\\|Label", "page"),
+        ("page#^block|x", "page"),
+        ("#Heading", ""),
+        ("diagram.png", "diagram.png"),
+    ],
+)
+def test_wikilink_target(inner, target):
+    assert lx_eco.wikilink_target(inner) == target
+
+
+def test_valid_vault_passes(tmp_path):
+    write(
+        tmp_path,
+        "index.md",
+        "---\ntitle: Home\n---\n[[guide]] [[sub/index\\|Sub]] ![[img.png]] [[#top]] [md](guide.md)\n",
+    )
+    write(tmp_path, "guide.md", "---\ntitle: Guide\n---\n`[[not-a-link]]`\n```\n[[also-not]]\n```\n")
+    write(tmp_path, "sub/index.md", "---\ntitle: Sub\n---\n[[Guide]]\n")
+    write(tmp_path, "attachments/img.png", "")
+    write(tmp_path, "decisions/0001-x.md", "---\ntitle: X\nstatus: accepted\ndate: 2026-12-19\n---\n")
+    write(tmp_path, "templates/t.md", "---\ntitle: <% tp.file.title %>\n---\n[[<% x %>]]\n")
+    write(tmp_path, ".obsidian/app.json", "{}")
+    assert lx_eco.check_vault(tmp_path) == []
+
+
+def test_vault_problems_are_reported(tmp_path):
+    write(tmp_path, "index.md", "no frontmatter [[missing]] [[templates/t]] [gone](gone.md)\n")
+    write(tmp_path, "templates/t.md", "")
+    write(tmp_path, "decisions/0001-x.md", "---\ntitle: X\nstatus: maybe\ndate: soon\n---\n")
+    errors = lx_eco.check_vault(tmp_path)
+    assert "docs/index.md: missing `title` property" in errors
+    assert "docs/index.md: broken link [[missing]]" in errors
+    assert "docs/index.md: [[templates/t]] links to a folder that is not published" in errors
+    assert "docs/index.md: broken link (gone.md)" in errors
+    assert any("`status` must be one of" in e for e in errors)
+    assert "docs/decisions/0001-x.md: `date` must be YYYY-MM-DD" in errors
+
+
+def test_real_vault_is_valid():
+    assert lx_eco.check_vault(ROOT / "docs") == []
+
+
+def test_frontmatter_quotes_wikilinks():
+    text = lx_eco.frontmatter({"title": "x", "depends_on": ["[[lx-data-models]]"]})
+    props, _ = lx_eco.split_frontmatter(text + "\nbody")
+    assert props == {"title": "x", "depends_on": ["[[lx-data-models]]"]}

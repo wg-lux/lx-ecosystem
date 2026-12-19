@@ -1,18 +1,20 @@
-# Quality management
+---
+title: "Quality management"
+---
 
 Quality management for the ecosystem rests on four mechanisms, each defined once
 in the hub and applied to every component:
 
 | Mechanism | Defined in | Details |
 |---|---|---|
-| Shared standards (branching, security policy, workflow callers, Dependabot config) | `standards/`, `scripts/lx_eco.py` | [Quality and CI](quality.md) |
-| Reusable CI and security workflows | `.github/workflows/reusable-*.yml` | [Quality and CI](quality.md), [Security](security.md) |
-| Automated dependency updates | generated `dependabot.yml`, lockfile maintenance | [Dependencies](dependencies.md) |
-| Weekly health report | `health.yml`, `lx-eco report` | [Recurring tasks](recurring-tasks.md) |
+| Shared standards (branching, security policy, workflow callers, Dependabot config) | `standards/`, `scripts/lx_eco.py` | [[quality\|Quality and CI]] |
+| Reusable CI and security workflows | `.github/workflows/reusable-*.yml` | [[quality\|Quality and CI]], [[security\|Security]] |
+| Automated dependency updates | generated `dependabot.yml`, lockfile maintenance | [[dependencies\|Dependencies]] |
+| Weekly health report | `health.yml`, `lx-eco report` | [[recurring-tasks\|Recurring tasks]] |
 
 Ecosystem releases bind it together: a release is only cut when every pin is a
 tagged component release and the health report shows no critical or high
-alerts. See [Releases](releases.md).
+alerts. See [[releases|Releases]].
 
 ## Current state (2026-12-19)
 
