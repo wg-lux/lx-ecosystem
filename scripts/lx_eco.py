@@ -938,9 +938,27 @@ def detect_ecosystems(repo_root: Path) -> dict[str, list[str]]:
             eco[name] = rel(files[key])
     if (repo_root / ".github" / "workflows").is_dir():
         eco["github-actions"] = ["/"]
-    if (repo_root / ".gitmodules").exists():
+    if declared_submodules(repo_root):
         eco["gitsubmodule"] = ["/"]
     return eco
+
+
+def declared_submodules(repo_root: Path) -> list[str]:
+    """Paths of submodules that .gitmodules declares and the checkout still has.
+
+    A clone creates an (empty) directory for every submodule, initialised or not. An entry
+    whose directory is missing is a leftover: the gitlink was removed but .gitmodules was
+    not, and Dependabot's gitsubmodule updater fails on it ("<name> not found").
+    """
+    gitmodules = repo_root / ".gitmodules"
+    if not gitmodules.exists():
+        return []
+    paths = []
+    for line in gitmodules.read_text().splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key.strip() == "path" and (repo_root / value.strip()).is_dir():
+            paths.append(value.strip())
+    return paths
 
 
 def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> str:

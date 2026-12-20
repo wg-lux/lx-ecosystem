@@ -152,6 +152,22 @@ def test_detect_ecosystems_skips_vendored_and_nested_submodules(tmp_path):
     }
 
 
+def test_detect_ecosystems_ignores_orphaned_submodule_entries(tmp_path):
+    # endoreg-db kept a .gitmodules entry (one commented out, one active) after its
+    # lx-data-models gitlink was removed; Dependabot then failed with "not found".
+    repo = tmp_path / "orphan"
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / ".gitmodules").write_text(
+        '# [submodule "old"]\n# \tpath = old\n'
+        '[submodule "lx-data-models"]\n\tpath = lx-data-models\n\turl = https://example.invalid/x\n'
+    )
+    assert lx_eco.declared_submodules(repo) == []
+    assert "gitsubmodule" not in lx_eco.detect_ecosystems(repo)
+    (repo / "lx-data-models").mkdir()
+    assert lx_eco.declared_submodules(repo) == ["lx-data-models"]
+    assert lx_eco.detect_ecosystems(repo)["gitsubmodule"] == ["/"]
+
+
 def test_rendered_dependabot_is_valid_yaml_with_policy(tmp_path):
     text = lx_eco.render_dependabot(make_repo(tmp_path), target_branch="prototype", timezone="Europe/Berlin")
     assert text.startswith(lx_eco.GENERATED_HEADER)
