@@ -13,12 +13,23 @@ All generated configurations share one policy:
 
 | Setting | Value | Why |
 |---|---|---|
-| target branch | `prototype` | BRANCHING.md; security updates still go to the default branch |
+| target branch | `prototype` | BRANCHING.md; fixes reach `main` through the daily promotion |
+| dependencies | direct and indirect (`allow: dependency-type: all`) for uv, cargo, npm | most advisories hit indirect dependencies; these updates replace Dependabot security updates |
 | schedule | weekly, Monday 05:00 Europe/Berlin | one predictable review slot |
-| cooldown | 7 days | do not adopt a release in its first week (supply-chain attacks are usually caught by then); security updates are not delayed |
+| cooldown | 7 days | do not adopt a release in its first week (supply-chain attacks are usually caught by then); this also delays security fixes by up to a week |
 | groups | minor + patch together, majors separately; all actions together | fewer PRs, majors get attention |
 | PR limit | 5 per ecosystem | |
 | labels | `dependencies` | project board filtering |
+
+### Why security updates are off
+
+GitHub opens Dependabot *security* updates against the default branch and
+ignores `target-branch`. Merging them would put commits on `main` that
+`prototype` lacks and stop the fast-forward promotion. Dependabot alerts stay
+on; `lx-eco settings --apply` turns security updates off, and the weekly
+version updates above carry the fixes through `prototype`. For an urgent
+advisory, bump the package on `prototype` by hand, or use a `hotfix/*` branch
+as described in BRANCHING.md.
 
 Components with a hand-written configuration (currently lx-data-models,
 lx-report-generator, endoreg-db, luxnix) are only reported as different. Review

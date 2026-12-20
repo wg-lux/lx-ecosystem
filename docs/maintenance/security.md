@@ -7,7 +7,7 @@ Each layer catches what the previous one misses.
 
 | Layer | Catches | Where results appear |
 |---|---|---|
-| Dependabot alerts + security updates | known vulnerable dependencies (GitHub Advisory Database) | Security tab, automatic PRs |
+| Dependabot alerts + weekly updates | known vulnerable dependencies (GitHub Advisory Database) | Security tab; fixes arrive in the weekly Dependabot PRs against `prototype` ([[maintenance/dependencies\|dependencies]]) |
 | Dependency review (every PR) | a PR that *adds* a vulnerable dependency; blocks at high+ | PR check |
 | OSV-Scanner (push, weekly) | all lockfiles against OSV (covers more ecosystems/advisories) | Security tab (code scanning) |
 | CodeQL `security-extended` | vulnerable code patterns in Python, JS/TS, Rust, Actions | Security tab |
@@ -24,10 +24,11 @@ repositories automatically; the scanners still run and fail the job on findings.
 ## One-time setup
 
 1. **Organization defaults** (Settings → Code security): enable Dependabot
-   alerts, Dependabot security updates, secret scanning and push protection for
+   alerts, secret scanning and push protection for
    new repositories, and require 2FA for members.
 2. **Existing repositories**: `lx-eco settings` shows what is missing,
-   `lx-eco settings --apply` enables it (needs admin rights).
+   `lx-eco settings --apply` applies it (needs admin rights). This also turns
+   Dependabot security updates off; see [[maintenance/dependencies|dependencies]] for why.
 3. **Branch protection** for `main` and `prototype`: set it per repository or
    as an organization ruleset; the report checks both.
 4. **`ECOSYSTEM_TOKEN` secret** in the hub for the health workflow. The default
