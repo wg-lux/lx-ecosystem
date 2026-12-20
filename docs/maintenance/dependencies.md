@@ -8,6 +8,9 @@ title: "Dependencies"
 files it finds: `uv.lock` → uv, `Cargo.lock` → cargo, `package-lock.json` → npm,
 `Dockerfile` → docker, workflows → github-actions, `.gitmodules` → gitsubmodule.
 Vendored folders (`node_modules`, `target`, ...) and nested submodules are skipped.
+A `.gitmodules` entry counts only while the repository still has its gitlink; a
+leftover entry whose gitlink was removed makes Dependabot fail with "not found",
+so remove it from `.gitmodules` instead.
 
 All generated configurations share one policy:
 

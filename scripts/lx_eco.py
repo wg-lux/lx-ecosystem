@@ -938,9 +938,40 @@ def detect_ecosystems(repo_root: Path) -> dict[str, list[str]]:
             eco[name] = rel(files[key])
     if (repo_root / ".github" / "workflows").is_dir():
         eco["github-actions"] = ["/"]
-    if (repo_root / ".gitmodules").exists():
+    if declared_submodules(repo_root):
         eco["gitsubmodule"] = ["/"]
     return eco
+
+
+def declared_submodules(repo_root: Path) -> list[str]:
+    """Paths of submodules that .gitmodules declares and the repository still has.
+
+    An entry without a gitlink is a leftover: the submodule was removed but .gitmodules was
+    not, and Dependabot's gitsubmodule updater fails on it ("<name> not found"). In a git
+    checkout with tracked files the index decides (mode 160000), so a local checkout that
+    happens to sit at the old path does not count. Without an index (an unpopulated
+    checkout) the directory git creates for every submodule decides.
+    """
+    entries = gitmodules_entries(repo_root)
+    if not entries:
+        return []
+    listed = run(["git", "-C", str(repo_root), "ls-files", "-s", "-z"], check=False)
+    if listed.returncode != 0 and (repo_root / ".git").exists():
+        # A checkout whose index git cannot read (e.g. "dubious ownership") must not fall
+        # back to directories, which would re-add removed submodules.
+        raise SystemExit(f"lx-eco: cannot read the git index of {repo_root}: {listed.stderr.strip()}")
+    # Only trust the index of repo_root's own repository; a folder without .git inside
+    # another repository would otherwise be judged by the outer index.
+    toplevel = run(["git", "-C", str(repo_root), "rev-parse", "--show-toplevel"], check=False).stdout.strip()
+    own_index = bool(toplevel) and Path(toplevel).resolve() == repo_root.resolve()
+    if own_index and listed.returncode == 0 and listed.stdout:
+        gitlinks = set()
+        for entry in listed.stdout.split("\0"):  # -z: paths unquoted, NUL-separated
+            meta, _, path = entry.partition("\t")
+            if meta.startswith("160000 "):
+                gitlinks.add(path)
+        return sorted(p for p in entries if p in gitlinks)
+    return sorted(p for p in entries if (repo_root / p).is_dir())
 
 
 def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> str:

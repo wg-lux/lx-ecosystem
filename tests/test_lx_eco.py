@@ -152,6 +152,75 @@ def test_detect_ecosystems_skips_vendored_and_nested_submodules(tmp_path):
     }
 
 
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+def test_detect_ecosystems_ignores_orphaned_submodule_entries(tmp_path):
+    # endoreg-db kept a .gitmodules entry (one commented out, one active) after its
+    # lx-data-models gitlink was removed; Dependabot then failed with "not found".
+    repo = tmp_path / "orphan"
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / ".github" / "workflows" / "ci.yml").write_text("")
+    (repo / ".gitmodules").write_text(
+        '# [submodule "old"]\n# \tpath = old\n'
+        '[submodule "lx-data-models"]\n\tpath = lx-data-models\n\turl = https://example.invalid/x\n'
+        '[submodule "spaced"]\n\tpath = "vendor/my models"\n\turl = https://example.invalid/y\n'
+    )
+    _git(repo.parent, "init", "-q", str(repo))
+    _git(repo, "add", ".gitmodules", ".github")
+    # A local checkout at the old path is not a submodule: the index has no gitlink.
+    (repo / "lx-data-models").mkdir()
+    assert lx_eco.declared_submodules(repo) == []
+    assert "gitsubmodule" not in lx_eco.detect_ecosystems(repo)
+
+    sha = "0" * 39 + "1"
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{sha},vendor/my models")
+    assert lx_eco.declared_submodules(repo) == ["vendor/my models"]
+    assert lx_eco.detect_ecosystems(repo)["gitsubmodule"] == ["/"]
+
+
+def test_declared_submodules_matches_non_ascii_gitlinks(tmp_path):
+    # git quotes non-ASCII paths in ls-files output unless -z is used.
+    repo = tmp_path / "unicode"
+    repo.mkdir()
+    (repo / ".gitmodules").write_text('[submodule "c"]\n\tpath = libs/café\n\turl = https://example.invalid/c\n')
+    _git(repo.parent, "init", "-q", str(repo))
+    _git(repo, "add", ".gitmodules")
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'0' * 39 + '1'},libs/café")
+    assert lx_eco.declared_submodules(repo) == ["libs/café"]
+
+
+def test_declared_submodules_ignores_an_enclosing_repository_index(tmp_path):
+    outer = tmp_path / "outer"
+    repo = outer / "component"
+    repo.mkdir(parents=True)
+    (repo / ".gitmodules").write_text('[submodule "m"]\n\tpath = m\n\turl = https://example.invalid/m\n')
+    (repo / "m").mkdir()
+    _git(tmp_path, "init", "-q", str(outer))
+    _git(outer, "add", "component/.gitmodules")
+    assert lx_eco.declared_submodules(repo) == ["m"]
+
+
+def test_declared_submodules_fails_when_git_cannot_read_the_index(tmp_path):
+    repo = tmp_path / "broken"
+    repo.mkdir()
+    (repo / ".gitmodules").write_text('[submodule "m"]\n\tpath = m\n\turl = https://example.invalid/m\n')
+    (repo / "m").mkdir()
+    (repo / ".git").write_text("gitdir: /nonexistent\n")  # git refuses this checkout
+    with pytest.raises(SystemExit, match="cannot read the git index"):
+        lx_eco.declared_submodules(repo)
+
+
+def test_declared_submodules_without_index_uses_directories(tmp_path):
+    repo = tmp_path / "plain"
+    repo.mkdir()
+    (repo / ".gitmodules").write_text('[submodule "m"]\n\tpath = "my models"\n\turl = https://example.invalid/x\n')
+    assert lx_eco.declared_submodules(repo) == []
+    (repo / "my models").mkdir()
+    assert lx_eco.declared_submodules(repo) == ["my models"]
+
+
 def test_rendered_dependabot_is_valid_yaml_with_policy(tmp_path):
     text = lx_eco.render_dependabot(make_repo(tmp_path), target_branch="prototype", timezone="Europe/Berlin")
     assert text.startswith(lx_eco.GENERATED_HEADER)
