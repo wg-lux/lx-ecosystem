@@ -16,12 +16,13 @@ tags: [maintenance, review]
 
 The release process got much better this week. lx-dtypes 0.9.4 and endoreg-db 2.0.1 were published by CI
 from tags, every component pin in the hub is a tagged release, and daily
-promotion runs in all seven components. Four problems need attention now:
+promotion runs in all seven components. Three problems need attention now, and one fix needs confirming:
 
-1. **Daily promotion fails in endoreg-db, luxnix and lx-report-generator.** The
-   promotion app's token request is refused ("permissions requested are not
-   granted to this installation"). If the next run (04:17 UTC) fails too, `main`
-   in those three repositories stops moving.
+1. **Daily promotion is unverified in endoreg-db, luxnix and lx-report-generator.**
+   Their last runs (19 Dec, 23:12 UTC) failed with "permissions requested are not
+   granted to this installation", before the promotion app's permissions were
+   fixed that evening. Re-run dry runs passed in the other four components with
+   the same app; the next scheduled run (04:17 UTC) confirms these three.
 2. **CI on `main` is red in four components:** lx-annotate (backend test
    `test_gates_run_full_graph`, `KeyError: 'pytest'`), luxnix (Python quality
    contracts), endoreg-db (nightly lane: locked-dependency inspection and strict
@@ -42,11 +43,11 @@ promotion runs in all seven components. Four problems need attention now:
 |---|---|---|---|---|---|---|
 | lx-data-models | 0.9.4 (CI, 18 Dec) | v0.9.4 | green | green | 11 (11) | 15 |
 | lx-anonymizer | 1.1.7 (manual, 18 Dec) | v1.1.7 | release workflow red | green | 16 (16) | 26 |
-| lx-report-generator | 0.1.2 (CI, 17 Dec) | v0.1.2 | green | **red** (app token) | 2 (2) | 5 |
+| lx-report-generator | 0.1.2 (CI, 17 Dec) | v0.1.2 | green | unverified (fixed after last run) | 2 (2) | 5 |
 | lx-terminology-editor | none | untagged commit | no tests | n/a | 1 (1) | 4 |
-| endoreg-db | 2.0.1 (CI, 18 Dec) | v2.0.1 | nightly red | **red** (app token) | 1 (0) | 5 |
+| endoreg-db | 2.0.1 (CI, 18 Dec) | v2.0.1 | nightly red | unverified (fixed after last run) | 1 (0) | 5 |
 | lx-annotate | 1.9.6 (manual, 18 Dec) | v1.9.6 | **red** | green | 17 (16) | 22 |
-| luxnix | tag v2026.12.17 | v2026.12.17 | **red** (Nix quality) | **red** (app token) | 15 (14) | 23 |
+| luxnix | tag v2026.12.17 | v2026.12.17 | **red** (Nix quality) | unverified (fixed after last run) | 15 (14) | 23 |
 
 lx-ai and lx-report-parser were not reachable from the review session and are
 not covered.
@@ -88,11 +89,10 @@ not covered.
 
 ## CI/CD
 
-- **Promotion app permissions.** The three failing repositories need the same
-  permissions on the promotion GitHub App installation as the four that pass
-  (contents write, plus whatever the token request in `reusable-promote.yml`
-  asks for). Compare the installation settings, then re-run with
-  `workflow_dispatch`.
+- **Promotion app permissions.** The three failed promotion runs predate the
+  permission fix on the promotion app. If tonight's run still fails in any of
+  them, compare that repository's app installation with one that passes and
+  re-run with `workflow_dispatch`.
 - **lx-annotate backend tests.** `tests/system/test_structure_manifests.py::test_gates_run_full_graph`
   fails with `KeyError: 'pytest'` in both CI/CD and the wheel workflow; a manifest
   entry named `pytest` is missing or renamed.
@@ -120,7 +120,7 @@ not covered.
 
 | # | Step | Where | Done when |
 |---|---|---|---|
-| 1 | Fix promotion app permissions, re-run promotion | GitHub App installation, three repos | promotion green in all seven |
+| 1 | Confirm promotion after the app permission fix | endoreg-db, luxnix, lx-report-generator | scheduled promotion green in all seven |
 | 2 | Fix `KeyError: 'pytest'` in the structure-manifest test | lx-annotate | CI/CD and wheel workflow green on `main` |
 | 3 | Update the Nix quality baseline or fix the new debt | luxnix | Nix quality green on `main` |
 | 4 | Close the security PRs against `main` and land the same bumps on `prototype` (or retarget them); ignore torch/transformers majors | all components | no Dependabot PRs against `main`; promotion still fast-forwards |
