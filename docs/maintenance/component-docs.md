@@ -53,5 +53,9 @@ Plain Markdown works as it is. To make pages look good in the vault and on the s
    in the component root; the `Docs` workflow runs the same check on every
    pull request that changes Markdown.
 
+Which page is the source for a topic shared by several components, and how
+pages are reviewed and retired, is in [[documentation-governance\|Documentation
+governance]].
+
 Components can also open their own `docs/` folder as a separate Obsidian vault;
 the conventions above keep it compatible with the hub.

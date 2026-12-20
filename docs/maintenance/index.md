@@ -14,6 +14,7 @@ in the hub and applied to every component:
 | Ecosystem project board (planning across repositories) | `project.yml`, `lx-eco project` | [[project-board\|Ecosystem project board]] |
 | Weekly health report | `health.yml`, `lx-eco report` | [[recurring-tasks\|Recurring tasks]] |
 | Component documentation in the vault | `lx-eco docs`, `docs-refresh.yml` | [[component-docs\|Component documentation]] |
+| Documentation rules and canonical topics | this vault, `reusable-docs.yml` | [[documentation-governance\|Documentation governance]] |
 
 Ecosystem releases bind it together: a release is only cut when every pin is a
 tagged component release and the health report shows no critical or high
