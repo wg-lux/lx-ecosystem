@@ -947,9 +947,9 @@ def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> 
         GENERATED_HEADER,
         "# Change the template in the hub, not this file, so every component stays aligned.",
         f"# Updates target {target_branch} (BRANCHING.md) and reach main through promotion.",
-        "# Dependabot security updates are turned off (lx-eco settings) because GitHub opens",
-        "# them against the default branch; alerts stay on, and these weekly updates, which",
-        "# include indirect dependencies, carry the fixes.",
+        "# Policy: Dependabot security updates stay off (lx-eco settings --apply) because GitHub",
+        "# opens them against the default branch; alerts stay on, and these weekly updates,",
+        "# which include indirect dependencies, carry the fixes.",
         "version: 2",
         "updates:",
     ]
@@ -968,7 +968,8 @@ def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> 
             f"      timezone: {timezone}",
         ]
         # Supply-chain hygiene: wait a week before adopting a new release (for
-        # gitsubmodule: a new component release). Security updates are not delayed.
+        # gitsubmodule: a new component release). Vulnerability fixes arrive through these
+        # updates too, so they can wait up to a week (docs/maintenance/dependencies.md).
         lines += ["    cooldown:", "      default-days: 7"]
         lines += [
             "    open-pull-requests-limit: 5",
