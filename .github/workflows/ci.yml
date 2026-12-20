@@ -36,6 +36,20 @@ jobs:
       - name: ecosystem.yml, .gitmodules and hub standards are consistent
         run: uv run --no-sync python scripts/lx_eco.py check
 
+  docs-check:
+    name: Links, forbidden content and host details
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The hub runs its own checker from this branch; docs/components/ is generated
+      # from the components, which run the same check themselves.
+      - run: python3 -I scripts/docs_check.py --internal error --exclude 'docs/components/*'
+
   docs:
     name: Documentation vault builds with Quartz
     runs-on: ubuntu-24.04

@@ -45,8 +45,17 @@ Plain Markdown works as it is. To make pages look good in the vault and on the s
 3. Link to other pages with relative Markdown links (`[Setup](setup.md)`);
    they also work on GitHub.
 4. Keep images in `docs/` (e.g. `docs/img/`) so they are copied along.
-5. Never include patient data, credentials or internal hostnames: the pages are
-   published.
+5. Never include patient data, credentials or host-specific details: the pages
+   are published. Runbooks, logs, home-directory paths and addresses of
+   specific hosts belong in the private `wg-lux/docs` vault
+   ([[0004-host-details-in-private-vault\|ADR 0004]]).
+6. Check pages locally by running `python3 <hub checkout>/scripts/docs_check.py`
+   in the component root; the `Docs` workflow runs the same check on every
+   pull request that changes Markdown.
+
+Which page is the source for a topic shared by several components, and how
+pages are reviewed and retired, is in [[documentation-governance\|Documentation
+governance]].
 
 Components can also open their own `docs/` folder as a separate Obsidian vault;
 the conventions above keep it compatible with the hub.
