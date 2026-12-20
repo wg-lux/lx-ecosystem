@@ -16,7 +16,9 @@ tags: [maintenance, review]
 
 The release process got much better this week. lx-dtypes 0.9.4 and endoreg-db 2.0.1 were published by CI
 from tags, every component pin in the hub is a tagged release, and daily
-promotion runs in all seven components. Three problems need attention now, and one fix needs confirming:
+promotion runs in all seven components. Three problems need attention now, and one fix needs confirming.
+Nothing on any `main` branch changed since the 01:17 UTC review; the news is a set of
+fix pull requests against `prototype` (see the changes section).
 
 1. **Daily promotion is unverified in endoreg-db, luxnix and lx-report-generator.**
    Their last runs (19 Dec, 23:12 UTC) failed with "permissions requested are not
@@ -32,7 +34,13 @@ promotion runs in all seven components. Three problems need attention now, and o
    11, lx-report-generator 2, lx-terminology-editor 1). Security updates always
    go to the default branch, so merging them makes `main` diverge from
    `prototype` and breaks the fast-forward promotion. The torch, transformers,
-   pyo3 and setuptools updates also fail CI.
+   pyo3 and setuptools updates also fail CI. Replacement pull requests against
+   `prototype` are now open in six components and the hub (bundled fixes
+   plus weekly grouped updates); once they merge, the security PRs can be closed.
+   Two release pull requests also target `main`: endoreg-db #323 (2.0.2) and
+   lx-annotate #91 (1.9.7, draft). The hub BRANCHING.md allows this, but only with a
+   merge commit followed right away by merging `main` back into `prototype`;
+   otherwise the next promotion stops.
 4. **lx-annotate and lx-anonymizer still publish outside CI.** lx-annotate
    1.9.4–1.9.6 have tags but no publish run, and the lx-anonymizer 1.1.7 publish
    job failed even though the version is on PyPI.
@@ -41,30 +49,34 @@ promotion runs in all seven components. Three problems need attention now, and o
 
 | Component | Latest release (PyPI) | Hub pin | CI on `main` | Daily promotion | Open PRs (Dependabot) | Branches |
 |---|---|---|---|---|---|---|
-| lx-data-models | 0.9.4 (CI, 18 Dec) | v0.9.4 | green | green | 11 (11) | 15 |
-| lx-anonymizer | 1.1.7 (manual, 18 Dec) | v1.1.7 | release workflow red | green | 16 (16) | 26 |
-| lx-report-generator | 0.1.2 (CI, 17 Dec) | v0.1.2 | green | unverified (fixed after last run) | 2 (2) | 5 |
-| lx-terminology-editor | none | untagged commit | no tests | n/a | 1 (1) | 4 |
-| endoreg-db | 2.0.1 (CI, 18 Dec) | v2.0.1 | nightly red | unverified (fixed after last run) | 1 (0) | 5 |
-| lx-annotate | 1.9.6 (manual, 18 Dec) | v1.9.6 | **red** | green | 17 (16) | 22 |
-| luxnix | tag v2026.12.17 | v2026.12.17 | **red** (Nix quality) | unverified (fixed after last run) | 15 (14) | 23 |
+| lx-data-models | 0.9.4 (CI, 18 Dec) | v0.9.4 | green | green | 12 (11) | 17 |
+| lx-anonymizer | 1.1.7 (manual, 18 Dec) | v1.1.7 | release workflow red | green | 17 (16) | 28 |
+| lx-report-generator | 0.1.2 (CI, 17 Dec) | v0.1.2 | green | unverified (fixed after last run) | 3 (2) | 7 |
+| lx-terminology-editor | none | untagged commit | no tests | n/a | 1 (1) | 5 |
+| endoreg-db | 2.0.1 (CI, 18 Dec) | v2.0.1 | nightly red | unverified (fixed after last run) | 3 (0) | 7 |
+| lx-annotate | 1.9.6 (manual, 18 Dec) | v1.9.6 | **red** | green | 19 (16) | 24 |
+| luxnix | tag v2026.12.17 | v2026.12.17 | **red** (Nix quality) | unverified (fixed after last run) | 17 (14) | 25 |
 
 lx-ai and lx-report-parser were not reachable from the review session and are
 not covered.
 
-## Changes since the previous review (17 Dec)
+## Changes since the previous review (20 Dec, 01:17 UTC)
 
-- New releases: lx-dtypes 0.9.4, endoreg-db 2.0.1, lx-anonymizer 1.1.7,
-  lx-annotate 1.9.5 and 1.9.6. Tags now exist for every one of them.
-- endoreg-db and lx-data-models publish through CI on tag; endoreg-db trimmed its
-  branches from 26 to 5.
-- Daily promotion and branch rulesets are rolled out to all seven components
-  ([[maintenance/promotion|Daily promotion to main]]).
-- Dependabot alerts and security updates are on; version-update configs exist in
-  luxnix, endoreg-db, lx-data-models and lx-report-generator, but not in
-  lx-annotate, lx-anonymizer or lx-terminology-editor.
-- luxnix deploys lx-annotate from the published 1.9.4 wheel (wheel mode is the
-  default), so the deployed app is now a released artifact.
+- No new releases, tags or pushes to `main`; all CI and promotion results are
+  the same runs as in the previous review. The first scheduled promotion after
+  the app permission fix runs at 04:17 UTC.
+- Bundle pull requests with the open security fixes and weekly grouped
+  Dependabot updates on `prototype`: lx-data-models #52, lx-report-generator #16,
+  lx-annotate #102 and luxnix #216. lx-anonymizer #41 and endoreg-db #326 add
+  the weekly grouped config only.
+- Hub #15 makes `lx-eco settings --apply` switch Dependabot security updates
+  off, so new security fixes arrive through the weekly updates on `prototype`.
+- endoreg-db #325 adopts the hub BRANCHING.md; lx-annotate #101 adds its
+  BRANCHING.md and fixes the pre-commit gate test.
+- Most components gained two branches, the heads of these pull requests;
+  lx-terminology-editor gained one.
+- The health report now also flags that lx-terminology-editor has no branch
+  protection on `main` or `prototype` (its default branch is `init`).
 
 ## Dependencies
 
@@ -114,7 +126,10 @@ not covered.
   (82), luxnix (30) and lx-anonymizer (15).
 - lx-terminology-editor still commits 404 files of build output (`node_modules/`,
   `build/`, `dist/`), has no licence, no SECURITY.md and no CI tests.
-- Only lx-data-models has a SECURITY.md; lx-annotate has no BRANCHING.md.
+- Only lx-data-models has a SECURITY.md; lx-annotate has no BRANCHING.md
+  (lx-annotate #101 adds one). Component BRANCHING.md copies still describe the
+  old release pull request flow; endoreg-db #325 replaces its copy with the hub
+  version.
 
 ## Next steps
 
@@ -123,9 +138,11 @@ not covered.
 | 1 | Confirm promotion after the app permission fix | endoreg-db, luxnix, lx-report-generator | scheduled promotion green in all seven |
 | 2 | Fix `KeyError: 'pytest'` in the structure-manifest test | lx-annotate | CI/CD and wheel workflow green on `main` |
 | 3 | Update the Nix quality baseline or fix the new debt | luxnix | Nix quality green on `main` |
-| 4 | Close the security PRs against `main` and land the same bumps on `prototype` (or retarget them); ignore torch/transformers majors | all components | no Dependabot PRs against `main`; promotion still fast-forwards |
+| 4 | Merge the bundle PRs on `prototype` (lx-data-models #52, lx-report-generator #16, lx-annotate #102, luxnix #216, lx-anonymizer #41, endoreg-db #326, hub #15), then close the security PRs against `main`; turn security updates off | all components | no Dependabot PRs against `main`; promotion still fast-forwards |
 | 5 | Register trusted publishers; add a tag-triggered publish job to lx-annotate | PyPI, lx-anonymizer, lx-annotate | next releases show "published by GitHub Actions" |
 | 6 | Pin torch/torchvision in lx-annotate; raise lx-dtypes lower bounds | lx-annotate, lx-anonymizer, lx-terminology-editor | `uv lock --check` passes |
 | 7 | Bump the lx-annotate flake input in luxnix to a release tag | luxnix | lock matches the deployed wheel version |
-| 8 | Add dependabot.yml, SECURITY.md, licence; remove build output | lx-anonymizer, lx-terminology-editor | `lx-eco report` lists no such action items |
+| 8 | Add dependabot.yml, SECURITY.md, licence; remove build output (lx-anonymizer #41 adds dependabot.yml) | lx-anonymizer, lx-terminology-editor | `lx-eco report` lists no such action items |
 | 9 | Replace `/home/admin` paths with repository links | five components | count is 0 |
+| 10 | Merge the release PRs with a merge commit, merge `main` back into `prototype`, then tag | endoreg-db #323, lx-annotate #91 | tags v2.0.2 and v1.9.7 exist; next promotion fast-forwards |
+| 11 | Decide on branch protection for lx-terminology-editor (default branch `init`) | lx-terminology-editor | protected, or recorded as an exception in `ecosystem.yml` |
