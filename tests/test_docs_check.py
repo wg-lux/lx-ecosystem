@@ -72,9 +72,26 @@ def test_long_pages_warn_only(tmp_path):
 
 
 def test_untracked_and_excluded_files_are_skipped(tmp_path):
-    root = repo(tmp_path, {"node_modules/x/README.md": "[x](missing.md)", "gen/a.md": "[x](missing.md)"})
+    root = repo(
+        tmp_path,
+        {"node_modules/x/README.md": "[x](missing.md)", "gen/a.md": "[x](missing.md)", "kept.md": "[x](missing.md)"},
+    )
     (root / "untracked.md").write_text("[x](missing.md)")
-    assert docs_check.run(root, [], 0, (*docs_check.DEFAULT_EXCLUDE, "gen/*")) == []
+    findings = docs_check.run(root, [], 0, (*docs_check.DEFAULT_EXCLUDE, "gen/*"))
+    assert messages(findings, "error") == ["kept.md:1:broken relative link: missing.md"]
+
+
+def test_nested_and_tilde_fences_keep_code_out_of_prose(tmp_path):
+    page = "````md\n```\n[x](in-code.md)\n```\n````\n~~~\n```\n~~~\ncodex://threads/1\n"
+    root = repo(tmp_path, {"a.md": page})
+    assert messages(docs_check.run(root, list(docs_check.DEFAULT_FORBID), 0, ()), "error") == [
+        "a.md:9:forbidden content (matches 'codex://threads/')"
+    ]
+
+
+def test_percent_encoded_links_resolve(tmp_path):
+    root = repo(tmp_path, {"a.md": "[x](my%20file.md) [y](no%20such.md)", "my file.md": "ok"})
+    assert messages(docs_check.run(root, [], 0, ()), "error") == ["a.md:1:broken relative link: no%20such.md"]
 
 
 def test_main_exit_status(tmp_path, capsys):

@@ -30,6 +30,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import unquote
 
 # Content that must never be published in any repository.
 DEFAULT_FORBID = (r"codex://threads/",)
@@ -51,7 +52,7 @@ DEFAULT_EXCLUDE = (
     ".github/*",
 )
 
-FENCE = re.compile(r"^\s*(```|~~~)")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 INLINE_CODE = re.compile(r"`+[^`]*`+")
 LINK = re.compile(r"!?\[(?:[^\]\[]|\[[^\]]*\])*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 EXTERNAL = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")  # http:, https:, mailto:, ...
@@ -79,12 +80,17 @@ def tracked_markdown(root: Path, exclude: tuple[str, ...]) -> list[Path]:
 def prose_lines(text: str) -> list[tuple[int, str]]:
     """Lines outside fenced code blocks, with inline code removed."""
     lines: list[tuple[int, str]] = []
-    in_fence = False
+    fence = ""  # marker of the open fence; it closes only on the same character, at least as long
     for number, line in enumerate(text.splitlines(), start=1):
-        if FENCE.match(line):
-            in_fence = not in_fence
+        match = FENCE.match(line)
+        if match:
+            marker = match.group(1)
+            if not fence:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence) and not line.strip()[len(marker) :].strip():
+                fence = ""
             continue
-        if not in_fence:
+        if not fence:
             lines.append((number, INLINE_CODE.sub("", line)))
     return lines
 
@@ -94,7 +100,7 @@ def link_target_exists(root: Path, page: Path, target: str) -> bool:
     if not path:
         return True  # in-page anchor
     base = root if path.startswith("/") else page.parent
-    return (base / path.lstrip("/")).exists()
+    return (base / unquote(path).lstrip("/")).exists()
 
 
 def check_page(
