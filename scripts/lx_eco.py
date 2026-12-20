@@ -960,7 +960,11 @@ def declared_submodules(repo_root: Path) -> list[str]:
         # A checkout whose index git cannot read (e.g. "dubious ownership") must not fall
         # back to directories, which would re-add removed submodules.
         raise SystemExit(f"lx-eco: cannot read the git index of {repo_root}: {listed.stderr.strip()}")
-    if listed.returncode == 0 and listed.stdout:
+    # Only trust the index of repo_root's own repository; a folder without .git inside
+    # another repository would otherwise be judged by the outer index.
+    toplevel = run(["git", "-C", str(repo_root), "rev-parse", "--show-toplevel"], check=False).stdout.strip()
+    own_index = bool(toplevel) and Path(toplevel).resolve() == repo_root.resolve()
+    if own_index and listed.returncode == 0 and listed.stdout:
         gitlinks = set()
         for entry in listed.stdout.split("\0"):  # -z: paths unquoted, NUL-separated
             meta, _, path = entry.partition("\t")

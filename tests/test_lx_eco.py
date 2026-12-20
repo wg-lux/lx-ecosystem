@@ -191,6 +191,17 @@ def test_declared_submodules_matches_non_ascii_gitlinks(tmp_path):
     assert lx_eco.declared_submodules(repo) == ["libs/café"]
 
 
+def test_declared_submodules_ignores_an_enclosing_repository_index(tmp_path):
+    outer = tmp_path / "outer"
+    repo = outer / "component"
+    repo.mkdir(parents=True)
+    (repo / ".gitmodules").write_text('[submodule "m"]\n\tpath = m\n\turl = https://example.invalid/m\n')
+    (repo / "m").mkdir()
+    _git(tmp_path, "init", "-q", str(outer))
+    _git(outer, "add", "component/.gitmodules")
+    assert lx_eco.declared_submodules(repo) == ["m"]
+
+
 def test_declared_submodules_fails_when_git_cannot_read_the_index(tmp_path):
     repo = tmp_path / "broken"
     repo.mkdir()
