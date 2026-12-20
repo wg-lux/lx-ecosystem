@@ -1173,7 +1173,8 @@ def load_project_spec(path: Path, m: Manifest) -> ProjectSpec:
     )
     single["Layer"] = tuple(SelectOption(layer, "PURPLE", "") for layer in (*m.layers, CROSS_CUTTING))
     it = raw.get("iteration", {})
-    start = it.get("start", dt.date.today())
+    today = dt.date.today()
+    start = it.get("start", today - dt.timedelta(days=today.weekday()))  # default: this week's Monday
     sync = raw.get("sync", {})
     views = tuple(
         ViewSpec(

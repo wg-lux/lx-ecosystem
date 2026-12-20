@@ -521,3 +521,13 @@ def test_view_body_uses_field_database_ids():
     assert "visible_fields" not in lx_eco._view_body(roadmap, fields)
     with pytest.raises(lx_eco.GhError):
         lx_eco._view_body(board, {})
+
+
+def test_project_spec_default_iteration_start_is_a_monday(tmp_path):
+    raw = yaml.safe_load((ROOT / "project.yml").read_text())
+    del raw["iteration"]["start"]
+    (tmp_path / "project.yml").write_text(yaml.safe_dump(raw))
+    m = lx_eco.Manifest.load(ROOT / "ecosystem.yml")
+    spec = lx_eco.load_project_spec(tmp_path / "project.yml", m)
+    assert spec.iteration_start.weekday() == 0
+    assert lx_eco.validate_project_spec(spec) == []
