@@ -13,6 +13,7 @@ and where the input comes from.
 | Monday 04:17 UTC | security workflow on default branches (new advisories) | each component |
 | Monday 05:00 Berlin | Dependabot updates incl. vulnerability fixes (cooldown 7 days) | PRs against `prototype` |
 | Monday 05:30 UTC | ecosystem health report | `ecosystem-health` issue in the hub |
+| weekdays 05:45 UTC | project board sync: add open issues, prefill empty fields | [[project-board\|project board]] |
 | 1st of month | flake.lock / devenv.lock update PR | hub, and components that adopt the workflow |
 | continuous | Dependabot alerts, secret push protection | default branches |
 

@@ -81,6 +81,26 @@ settings, because replacing options through the API can clear values that are
 already set. `project sync` skips pull requests and issues labelled
 `dependencies`; change that under `sync` in `project.yml`.
 
+### Scheduled sync
+
+The workflow `.github/workflows/project-sync.yml` runs `project sync --apply`
+in the hub every weekday at 05:45 UTC, so new issues reach *Triage* without
+anyone running the script. Start it by hand under Actions → *Project board
+sync* → Run workflow; by hand it is a dry run unless you untick *dry-run*. The
+job summary lists what was added or prefilled. It never creates or changes
+fields, options or views: run `project --apply` locally for that.
+
+It needs the hub secret `LX_PROJECT_TOKEN`; without it the run fails. The
+default `GITHUB_TOKEN` cannot reach organization projects. Use a fine-grained
+token owned by `wg-lux` (or a GitHub App installed on the organization) with:
+
+- organization permission *Projects*: read and write;
+- repository permissions *Issues* and *Metadata*: read, on the repositories
+  listed in `project.yml`.
+
+A repository the token cannot read is printed as `skipped` in the job log
+instead of failing the run; check the summary after adding a repository.
+
 ### Once, in the project's web settings
 
 The API cannot configure these, so set them by hand after the first `--apply`:
@@ -89,7 +109,7 @@ The API cannot configure these, so set them by hand after the first `--apply`:
   Done) on. Set *Item added to project* to Status Triage. Turn on *Auto-add to
   project* for each repository with the filter `is:issue is:open
   -label:dependencies`. GitHub limits how many auto-add workflows a plan allows;
-  for repositories beyond that limit, run `project sync` weekly.
+  the scheduled sync covers repositories beyond that limit.
 - **Roadmap view.** Choose Start date and Target date as the date fields and
   Week as the zoom.
 - **Insights.** Optional charts: open items by status over time, items per
