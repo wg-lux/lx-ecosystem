@@ -37,9 +37,10 @@ fix pull requests against `prototype` (see the changes section).
    pyo3 and setuptools updates also fail CI. Replacement pull requests against
    `prototype` are now open in six components and the hub (bundled fixes
    plus weekly grouped updates); once they merge, the security PRs can be closed.
-   Two release pull requests also target `main` directly: endoreg-db #323
-   (2.0.2) and lx-annotate #91 (1.9.7, draft). Merging them would break the
-   fast-forward promotion as well; releases now go through `prototype` and a tag.
+   Two release pull requests also target `main`: endoreg-db #323 (2.0.2) and
+   lx-annotate #91 (1.9.7, draft). The hub BRANCHING.md allows this, but only with a
+   merge commit followed right away by merging `main` back into `prototype`;
+   otherwise the next promotion stops.
 4. **lx-annotate and lx-anonymizer still publish outside CI.** lx-annotate
    1.9.4–1.9.6 have tags but no publish run, and the lx-anonymizer 1.1.7 publish
    job failed even though the version is on PyPI.
@@ -143,5 +144,5 @@ not covered.
 | 7 | Bump the lx-annotate flake input in luxnix to a release tag | luxnix | lock matches the deployed wheel version |
 | 8 | Add dependabot.yml, SECURITY.md, licence; remove build output (lx-anonymizer #41 adds dependabot.yml) | lx-anonymizer, lx-terminology-editor | `lx-eco report` lists no such action items |
 | 9 | Replace `/home/admin` paths with repository links | five components | count is 0 |
-| 10 | Retarget the release PRs to `prototype`, then tag after promotion | endoreg-db #323, lx-annotate #91 | no pull requests against `main` except from promotion |
+| 10 | Merge the release PRs with a merge commit, merge `main` back into `prototype`, then tag | endoreg-db #323, lx-annotate #91 | tags v2.0.2 and v1.9.7 exist; next promotion fast-forwards |
 | 11 | Decide on branch protection for lx-terminology-editor (default branch `init`) | lx-terminology-editor | protected, or recorded as an exception in `ecosystem.yml` |
