@@ -1135,6 +1135,7 @@ class ProjectSpec:
     views: tuple[ViewSpec, ...]
     repos: tuple[str, ...]  # component repositories and the hub
     component_layers: dict[str, str]  # repository -> layer
+    overridden: tuple[str, ...] = ()  # generated fields that project.yml tried to define
 
     @property
     def field_names(self) -> set[str]:
@@ -1166,6 +1167,7 @@ def load_project_spec(path: Path, m: Manifest) -> ProjectSpec:
     single = {name: _options(opts) for name, opts in raw.get("single_select", {}).items()}
     repos = (*(c.name for c in m.components), m.hub)
     # Component and Layer follow ecosystem.yml, so a new component needs no edit here.
+    overridden = tuple(name for name in ("Component", "Layer") if name in single)
     hub = SelectOption(m.hub, "GRAY", "The hub: cross-cutting work, standards, documentation")
     single["Component"] = (
         *(SelectOption(c.name, "BLUE", f"{c.layer}: {c.summary}"[:200]) for c in m.components),
@@ -1204,11 +1206,15 @@ def load_project_spec(path: Path, m: Manifest) -> ProjectSpec:
         views=views,
         repos=repos,
         component_layers={**{c.name: c.layer for c in m.components}, m.hub: CROSS_CUTTING},
+        overridden=overridden,
     )
 
 
 def validate_project_spec(spec: ProjectSpec) -> list[str]:
-    errors: list[str] = []
+    errors: list[str] = [
+        f"project.yml: remove single_select {name}; its options are generated from ecosystem.yml"
+        for name in spec.overridden
+    ]
     names = ["Status", *spec.single_select, *spec.dates, spec.iteration_name]
     for name, n in Counter(names).items():
         if n > 1:

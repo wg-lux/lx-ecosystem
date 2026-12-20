@@ -531,3 +531,12 @@ def test_project_spec_default_iteration_start_is_a_monday(tmp_path):
     spec = lx_eco.load_project_spec(tmp_path / "project.yml", m)
     assert spec.iteration_start.weekday() == 0
     assert lx_eco.validate_project_spec(spec) == []
+
+
+def test_project_spec_rejects_generated_fields_in_single_select(tmp_path):
+    raw = yaml.safe_load((ROOT / "project.yml").read_text())
+    raw["single_select"]["Layer"] = [{"name": "custom", "color": "GRAY"}]
+    (tmp_path / "project.yml").write_text(yaml.safe_dump(raw))
+    m = lx_eco.Manifest.load(ROOT / "ecosystem.yml")
+    errors = lx_eco.validate_project_spec(lx_eco.load_project_spec(tmp_path / "project.yml", m))
+    assert errors == ["project.yml: remove single_select Layer; its options are generated from ecosystem.yml"]
