@@ -81,6 +81,22 @@ settings, because replacing options through the API can clear values that are
 already set. `project sync` skips pull requests and issues labelled
 `dependencies`; change that under `sync` in `project.yml`.
 
+### Scheduled sync
+
+The LuxNix controller runs `project sync --apply` every weekday at 06:45
+Berlin time from a pinned commit of this repository, so new issues reach
+*Triage* without anyone running the script. It never creates or changes
+fields, options or views: run `project --apply` locally for that. The timer,
+the pinned commit and its GitHub token are configured in LuxNix; see
+`docs/guides/ecosystem-board-sync.md` in wg-lux/luxnix. After changing
+`project.yml` or the sync code, bump the pinned commit there.
+
+The token is a fine-grained token owned by `wg-lux` (or a GitHub App
+installed on the organization) with organization permission *Projects* (read
+and write) and repository permissions *Issues* and *Metadata* (read) on the
+repositories listed in `project.yml`. A repository it cannot read is logged
+as `skipped` instead of failing the run.
+
 ### Once, in the project's web settings
 
 The API cannot configure these, so set them by hand after the first `--apply`:
@@ -89,7 +105,7 @@ The API cannot configure these, so set them by hand after the first `--apply`:
   Done) on. Set *Item added to project* to Status Triage. Turn on *Auto-add to
   project* for each repository with the filter `is:issue is:open
   -label:dependencies`. GitHub limits how many auto-add workflows a plan allows;
-  for repositories beyond that limit, run `project sync` weekly.
+  the scheduled sync covers repositories beyond that limit.
 - **Roadmap view.** Choose Start date and Target date as the date fields and
   Week as the zoom.
 - **Insights.** Optional charts: open items by status over time, items per
