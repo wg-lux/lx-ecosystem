@@ -162,6 +162,8 @@ def test_rendered_dependabot_is_valid_yaml_with_policy(tmp_path):
     assert by_eco["uv"]["cooldown"] == {"default-days": 7}
     assert all(u["cooldown"] == {"default-days": 7} for u in cfg["updates"])
     assert by_eco["cargo"]["groups"]["minor-and-patch"]["update-types"] == ["minor", "patch"]
+    assert all(by_eco[e]["allow"] == [{"dependency-type": "all"}] for e in ("uv", "cargo", "npm"))
+    assert "allow" not in by_eco["github-actions"]
     assert by_eco["cargo"]["directories"] == ["/rust"]
 
 

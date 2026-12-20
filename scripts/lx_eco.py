@@ -946,8 +946,10 @@ def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> 
     lines = [
         GENERATED_HEADER,
         "# Change the template in the hub, not this file, so every component stays aligned.",
-        f"# Version updates target {target_branch} (BRANCHING.md). GitHub sends security updates",
-        "# to the default branch, which the branch policy allows for dependabot/* branches.",
+        f"# Updates target {target_branch} (BRANCHING.md) and reach main through promotion.",
+        "# Dependabot security updates are turned off (lx-eco settings) because GitHub opens",
+        "# them against the default branch; alerts stay on, and these weekly updates, which",
+        "# include indirect dependencies, carry the fixes.",
         "version: 2",
         "updates:",
     ]
@@ -978,6 +980,8 @@ def render_dependabot(repo_root: Path, *, target_branch: str, timezone: str) -> 
         if name in ("github-actions", "gitsubmodule"):
             lines += ["    groups:", f"      {name}:", '        patterns: ["*"]']
         elif name in ("uv", "cargo", "npm"):
+            # Most advisories hit indirect dependencies, which version updates skip by default.
+            lines += ["    allow:", "      - dependency-type: all"]
             lines += ["    groups:", "      minor-and-patch:", "        update-types: [minor, patch]"]
     return "\n".join(lines) + "\n"
 
@@ -1023,8 +1027,10 @@ def cmd_settings(m: Manifest, root: Path, args: argparse.Namespace) -> int:
         plan: list[tuple[str, str, str, Any]] = []
         if a.vulnerability_alerts is False:
             plan.append(("enable Dependabot alerts", "PUT", f"{base}/vulnerability-alerts", None))
-        if a.automated_security_fixes is False:
-            plan.append(("enable Dependabot security updates", "PUT", f"{base}/automated-security-fixes", None))
+        if a.automated_security_fixes is True:
+            # Security updates always target the default branch, which would diverge main from
+            # prototype and stop promotion. The weekly version updates on prototype carry the fixes.
+            plan.append(("disable Dependabot security updates", "DELETE", f"{base}/automated-security-fixes", None))
         if a.private_reporting is False:
             plan.append(
                 ("enable private vulnerability reporting", "PUT", f"{base}/private-vulnerability-reporting", None)
