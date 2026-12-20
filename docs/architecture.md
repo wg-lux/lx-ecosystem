@@ -16,7 +16,8 @@ its own or a lower layer; `lx-eco check` enforces this from `ecosystem.yml`.
 | infrastructure | Deployment | luxnix |
 
 The [[components/index|component overview]] shows the dependency graph
-generated from `ecosystem.yml`.
+generated from `ecosystem.yml`. The [[use-cases|use-case map]] shows which components
+carry each step of the clinical workflow.
 
 ## Principles
 

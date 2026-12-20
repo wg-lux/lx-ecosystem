@@ -14,6 +14,7 @@ the [lx-ecosystem](https://github.com/wg-lux/lx-ecosystem) hub tie them together
 
 | You are | Start with |
 |---|---|
+| New to the ecosystem | [[use-cases\|Use cases]]: what each component is for |
 | Using the software | [[getting-started\|Getting started]], then the [[components/index\|component pages]] |
 | Attending a workshop | your event under [[workshops/index\|Workshops]]; each names the ecosystem release it uses |
 | Developing | [[architecture\|Architecture]], [[ai-development\|AI-assisted development]], [[contributing\|Contributing]] |
