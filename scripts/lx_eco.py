@@ -955,11 +955,15 @@ def declared_submodules(repo_root: Path) -> list[str]:
     entries = gitmodules_entries(repo_root)
     if not entries:
         return []
-    index = run(["git", "-C", str(repo_root), "ls-files", "-s"], check=False).stdout
-    if index.strip():
+    listed = run(["git", "-C", str(repo_root), "ls-files", "-s", "-z"], check=False)
+    if listed.returncode != 0 and (repo_root / ".git").exists():
+        # A checkout whose index git cannot read (e.g. "dubious ownership") must not fall
+        # back to directories, which would re-add removed submodules.
+        raise SystemExit(f"lx-eco: cannot read the git index of {repo_root}: {listed.stderr.strip()}")
+    if listed.returncode == 0 and listed.stdout:
         gitlinks = set()
-        for line in index.splitlines():
-            meta, _, path = line.partition("\t")
+        for entry in listed.stdout.split("\0"):  # -z: paths unquoted, NUL-separated
+            meta, _, path = entry.partition("\t")
             if meta.startswith("160000 "):
                 gitlinks.add(path)
         return sorted(p for p in entries if p in gitlinks)

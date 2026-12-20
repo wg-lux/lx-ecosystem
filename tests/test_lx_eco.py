@@ -180,6 +180,27 @@ def test_detect_ecosystems_ignores_orphaned_submodule_entries(tmp_path):
     assert lx_eco.detect_ecosystems(repo)["gitsubmodule"] == ["/"]
 
 
+def test_declared_submodules_matches_non_ascii_gitlinks(tmp_path):
+    # git quotes non-ASCII paths in ls-files output unless -z is used.
+    repo = tmp_path / "unicode"
+    repo.mkdir()
+    (repo / ".gitmodules").write_text('[submodule "c"]\n\tpath = libs/café\n\turl = https://example.invalid/c\n')
+    _git(repo.parent, "init", "-q", str(repo))
+    _git(repo, "add", ".gitmodules")
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'0' * 39 + '1'},libs/café")
+    assert lx_eco.declared_submodules(repo) == ["libs/café"]
+
+
+def test_declared_submodules_fails_when_git_cannot_read_the_index(tmp_path):
+    repo = tmp_path / "broken"
+    repo.mkdir()
+    (repo / ".gitmodules").write_text('[submodule "m"]\n\tpath = m\n\turl = https://example.invalid/m\n')
+    (repo / "m").mkdir()
+    (repo / ".git").write_text("gitdir: /nonexistent\n")  # git refuses this checkout
+    with pytest.raises(SystemExit, match="cannot read the git index"):
+        lx_eco.declared_submodules(repo)
+
+
 def test_declared_submodules_without_index_uses_directories(tmp_path):
     repo = tmp_path / "plain"
     repo.mkdir()
