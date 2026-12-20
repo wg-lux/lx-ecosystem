@@ -1,0 +1,61 @@
+# Documentation checks for every ecosystem repository.
+#
+# Components call it with the identical caller in standards/workflows/docs.yml.
+# The checker is scripts/docs_check.py from the hub's main branch:
+#
+#   links     relative links and images in tracked Markdown must resolve (error)
+#   forbid    content that must never be published, e.g. private agent links (error)
+#   internal  home-directory paths and private IPv4 addresses, which belong in the
+#             private wg-lux/docs vault (warning until the cleanup is done, then error)
+#   length    pages longer than max-words (warning)
+name: Docs (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      internal:
+        description: "How to report host-specific details: warn, error or off."
+        type: string
+        default: warn
+      max-words:
+        description: Warn about pages longer than this; 0 disables.
+        type: number
+        default: 2500
+      exclude:
+        description: Extra globs of Markdown files to skip, one per line.
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  docs:
+    name: Links, forbidden content and host details
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the hub's checker
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: wg-lux/lx-ecosystem
+          ref: main
+          path: .lx-ecosystem
+          sparse-checkout: scripts/docs_check.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check documentation
+        env:
+          INTERNAL: ${{ inputs.internal }}
+          MAX_WORDS: ${{ inputs.max-words }}
+          EXCLUDE: ${{ inputs.exclude }}
+        run: |
+          args=(--internal "$INTERNAL" --max-words "$MAX_WORDS" --exclude ".lx-ecosystem/*")
+          while IFS= read -r glob; do
+            [ -n "$glob" ] && args+=(--exclude "$glob")
+          done <<< "$EXCLUDE"
+          python3 -I .lx-ecosystem/scripts/docs_check.py "${args[@]}"
