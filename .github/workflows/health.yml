@@ -3,7 +3,8 @@
 # standards drift across all components. Result: the pinned issue labelled
 # `ecosystem-health` in this repository.
 #
-# Requires the ECOSYSTEM_TOKEN secret (see docs/maintenance/security.md). Without
+# Requires the ECOSYSTEM_TOKEN secret in the `ecosystem-health` environment,
+# restricted to the default branch (see docs/maintenance/security.md). Without
 # it the report still runs, but alert counts and settings show as n/a.
 name: Ecosystem health
 
@@ -16,6 +17,9 @@ permissions: {}
 
 jobs:
   report:
+    # Only reviewed code on the default branch runs with the token.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    environment: ecosystem-health
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

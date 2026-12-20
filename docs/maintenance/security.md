@@ -31,8 +31,13 @@ repositories automatically; the scanners still run and fail the job on findings.
    Dependabot security updates off; see [[maintenance/dependencies|dependencies]] for why.
 3. **Branch protection** for `main` and `prototype`: set it per repository or
    as an organization ruleset; the report checks both.
-4. **`ECOSYSTEM_TOKEN` secret** in the hub for the health workflow. The default
-   `GITHUB_TOKEN` cannot read other repositories' alerts. Create a fine-grained
+4. **`ECOSYSTEM_TOKEN` secret** in the hub environment `ecosystem-health` for
+   the health workflow. Create the environment under Settings → Environments,
+   set *Deployment branches* to the default branch only, and store the secret
+   there, not as a repository secret: a repository secret is readable by any
+   workflow pushed on a branch. Delete an old repository secret of the same
+   name afterwards. The default `GITHUB_TOKEN` cannot read other repositories'
+   alerts. Create a fine-grained
    token (or better, a GitHub App) owned by `wg-lux`, scoped to the ecosystem
    repositories, with read access to *Administration, Contents, Pull requests,
    Actions, Dependabot alerts, Code scanning alerts, Secret scanning alerts*,
