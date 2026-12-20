@@ -83,29 +83,19 @@ already set. `project sync` skips pull requests and issues labelled
 
 ### Scheduled sync
 
-The workflow `.github/workflows/project-sync.yml` runs `project sync --apply`
-in the hub every weekday at 05:45 UTC, so new issues reach *Triage* without
-anyone running the script. Start it by hand under Actions → *Project board
-sync* → Run workflow; by hand it is a dry run unless you untick *dry-run*. The
-job summary lists what was added or prefilled. It never creates or changes
-fields, options or views: run `project --apply` locally for that.
+The LuxNix controller runs `project sync --apply` every weekday at 06:45
+Berlin time from a pinned commit of this repository, so new issues reach
+*Triage* without anyone running the script. It never creates or changes
+fields, options or views: run `project --apply` locally for that. The timer,
+the pinned commit and its GitHub token are configured in LuxNix; see
+`docs/guides/ecosystem-board-sync.md` in wg-lux/luxnix. After changing
+`project.yml` or the sync code, bump the pinned commit there.
 
-It needs the secret `LX_PROJECT_TOKEN` in the hub environment
-`project-sync`; without it the run fails. The default `GITHUB_TOKEN` cannot
-reach organization projects. Create the environment under Settings →
-Environments, set *Deployment branches* to the default branch only and store the
-secret there, not as a repository secret. A repository secret would be readable
-by any workflow pushed on a branch; the environment keeps the token with
-reviewed code. The job also refuses to run from any other branch, so a manual
-run must be started from the default branch. Use a fine-grained
-token owned by `wg-lux` (or a GitHub App installed on the organization) with:
-
-- organization permission *Projects*: read and write;
-- repository permissions *Issues* and *Metadata*: read, on the repositories
-  listed in `project.yml`.
-
-A repository the token cannot read is printed as `skipped` in the job log
-instead of failing the run; check the summary after adding a repository.
+The token is a fine-grained token owned by `wg-lux` (or a GitHub App
+installed on the organization) with organization permission *Projects* (read
+and write) and repository permissions *Issues* and *Metadata* (read) on the
+repositories listed in `project.yml`. A repository it cannot read is logged
+as `skipped` instead of failing the run.
 
 ### Once, in the project's web settings
 
