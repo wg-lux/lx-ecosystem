@@ -67,6 +67,7 @@ on a branch, pushing to that repository) and follow [BRANCHING.md](BRANCHING.md)
 | `standards` | Compare components with `standards/`; `--write` to roll out |
 | `dependabot` | Render each component's `dependabot.yml` |
 | `settings` | Show or `--apply` recommended repository security settings |
+| `project` | Create or update the org-wide GitHub Project from `project.yml`; `project sync` adds open issues |
 | `docs` | Generate the component pages of the docs vault |
 
 ## Getting help

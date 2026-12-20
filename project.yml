@@ -1,0 +1,106 @@
+# The ecosystem-wide GitHub Project (Projects v2), defined as code.
+#
+#   scripts/lx_eco.py project             # show what would be created or changed
+#   scripts/lx_eco.py project --apply     # create the project, fields and views
+#   scripts/lx_eco.py project sync        # plan: add open issues, prefill fields
+#   scripts/lx_eco.py project sync --apply
+#
+# The options of the Component and Layer fields are derived from ecosystem.yml
+# (every component plus the hub, every layer plus "cross-cutting"), so they are
+# not listed here. Everything else is. `check` validates this file.
+#
+# Needs `gh` logged in as an organization member who may create projects, with
+# the `project` scope: `gh auth refresh -s project`.
+# How the team uses the board: docs/maintenance/project-board.md.
+
+title: LX Ecosystem
+short_description: Coordinate and track development across the wg-lux lx ecosystem.
+public: false
+readme: |
+  Ecosystem-wide planning board for the wg-lux lx components.
+  Defined as code in wg-lux/lx-ecosystem (project.yml); change fields and views there.
+  How to use it: docs/maintenance/project-board.md in the hub.
+
+# Status is GitHub's built-in field; its options are replaced by these on first setup.
+status:
+  - {name: Triage, color: GRAY, description: New, not yet prioritised or assigned}
+  - {name: Backlog, color: BLUE, description: Accepted, not planned for a week yet}
+  - {name: Ready, color: PURPLE, description: Planned and clear enough to start}
+  - {name: In progress, color: YELLOW, description: Someone is working on it}
+  - {name: In review, color: ORANGE, description: Pull request open or waiting for a decision}
+  - {name: Blocked, color: RED, description: Waiting on another item, a person or an outside party}
+  - {name: Done, color: GREEN, description: Merged, released or otherwise finished}
+
+single_select:
+  Priority:
+    - {name: P0, color: RED, description: Critical, drop other work}
+    - {name: P1, color: ORANGE, description: High, this week}
+    - {name: P2, color: YELLOW, description: Medium, this month}
+    - {name: P3, color: GRAY, description: Low, when there is time}
+  Area:
+    - {name: Clinical workflow, color: GREEN, description: Video and report review to a finished report}
+    - {name: Data and terminology, color: BLUE, description: Data models, knowledge bases, interoperability}
+    - {name: Anonymization and privacy, color: PURPLE, description: De-identification, encryption, access control}
+    - {name: Infrastructure and deployment, color: ORANGE, description: LuxNix hosts, networking, rollout}
+    - {name: CI/CD and releases, color: YELLOW, description: Pipelines, promotion, packaging, versions}
+    - {name: Documentation, color: PINK, description: Hub vault and component guides}
+    - {name: Security, color: RED, description: Vulnerabilities, secrets, hardening}
+  Size:
+    - {name: XS, color: GRAY, description: Under an hour}
+    - {name: S, color: GRAY, description: Up to half a day}
+    - {name: M, color: GRAY, description: One to two days}
+    - {name: L, color: GRAY, description: Up to a week}
+    - {name: XL, color: GRAY, description: More than a week; split it}
+
+dates: [Start date, Target date]
+
+# Weekly iterations, Monday to Sunday, titled with the ISO week. Matches the
+# "Week NN (...)" milestones that the repositories use as due dates.
+iteration:
+  name: Week
+  start: 2026-12-21
+  weeks: 12
+
+# Open issues of every component repository and the hub are added by `project sync`.
+# Pull requests stay out by default: they show up linked to their issues.
+sync:
+  pull_requests: false
+  skip_labels: [dependencies]
+
+# Created in this order if missing; existing views (matched by name) are left alone.
+# Fields are named as above; GitHub's built-ins are Title, Assignees, Status,
+# Repository, Labels, Milestone, Linked pull requests.
+views:
+  - name: Triage
+    layout: table
+    filter: "status:Triage is:open"
+    fields: [Title, Repository, Component, Assignees, Priority, Area, Labels]
+  - name: This week
+    layout: board
+    filter: "iteration:@current"
+    columns: Status
+    fields: [Title, Assignees, Component, Priority, Size]
+  - name: Board
+    layout: board
+    filter: "-status:Done,Triage"
+    columns: Status
+    fields: [Title, Assignees, Component, Priority, Week]
+  - name: By component
+    layout: table
+    filter: "is:open"
+    group_by: Component
+    fields: [Title, Status, Assignees, Priority, Area, Week, Target date]
+  - name: By area
+    layout: table
+    filter: "is:open"
+    group_by: Area
+    fields: [Title, Status, Component, Assignees, Priority, Target date]
+  - name: Roadmap
+    layout: roadmap
+    filter: "has:target-date"
+    group_by: Area
+  - name: My work
+    layout: table
+    filter: "assignee:@me is:open"
+    sort_by: [Priority, asc]
+    fields: [Title, Status, Component, Priority, Week, Target date]

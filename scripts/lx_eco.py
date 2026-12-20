@@ -17,6 +17,7 @@ local runs use your own login and CI runs use GH_TOKEN.
   standards   compare components with the canonical files in standards/
   dependabot  render .github/dependabot.yml for components (and the hub)
   settings    show or apply the recommended repository security settings
+  project     create/update the ecosystem GitHub Project from project.yml; `project sync` adds open issues
   docs        generate the component pages of the docs vault
 """
 
@@ -311,6 +312,8 @@ def cmd_check(m: Manifest, root: Path, args: argparse.Namespace) -> int:
         errors.append(".github/dependabot.yml is out of date; run `scripts/lx_eco.py dependabot --hub --write`")
 
     errors.extend(check_issue_template(m, root / ".github" / "ISSUE_TEMPLATE" / "bug-report.yml"))
+    if (root / "project.yml").exists():
+        errors.extend(validate_project_spec(load_project_spec(root / "project.yml", m)))
     errors.extend(check_vault(root / "docs"))
 
     for e in errors:
@@ -1071,6 +1074,634 @@ def cmd_settings(m: Manifest, root: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- project
+
+PROJECT_COLORS = {"GRAY", "BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "PINK", "PURPLE"}
+PROJECT_LAYOUTS = {"table": "TABLE_LAYOUT", "board": "BOARD_LAYOUT", "roadmap": "ROADMAP_LAYOUT"}
+# Fields every project has; views may show them without project.yml defining them.
+PROJECT_BUILTIN_FIELDS = {
+    "Title", "Assignees", "Status", "Labels", "Linked pull requests", "Milestone", "Repository",
+    "Reviewers", "Parent issue", "Sub-issues progress",
+}  # fmt: skip
+CROSS_CUTTING = "cross-cutting"
+
+
+@dataclasses.dataclass(frozen=True)
+class SelectOption:
+    name: str
+    color: str
+    description: str
+
+    def gql(self) -> dict[str, str]:
+        return {"name": self.name, "color": self.color, "description": self.description}
+
+
+@dataclasses.dataclass(frozen=True)
+class ViewSpec:
+    name: str
+    layout: str
+    filter: str
+    fields: tuple[str, ...]
+    columns: str | None
+    group_by: str | None
+    sort_by: tuple[str, str] | None
+
+
+@dataclasses.dataclass(frozen=True)
+class Iteration:
+    title: str
+    start: dt.date
+    days: int = 7
+
+    @property
+    def end(self) -> dt.date:
+        return self.start + dt.timedelta(days=self.days - 1)
+
+
+@dataclasses.dataclass(frozen=True)
+class ProjectSpec:
+    title: str
+    short_description: str
+    public: bool
+    readme: str
+    status: tuple[SelectOption, ...]
+    single_select: dict[str, tuple[SelectOption, ...]]
+    dates: tuple[str, ...]
+    iteration_name: str
+    iteration_start: dt.date
+    iteration_weeks: int
+    sync_pull_requests: bool
+    skip_labels: tuple[str, ...]
+    views: tuple[ViewSpec, ...]
+    repos: tuple[str, ...]  # component repositories and the hub
+    component_layers: dict[str, str]  # repository -> layer
+
+    @property
+    def field_names(self) -> set[str]:
+        return {*PROJECT_BUILTIN_FIELDS, *self.single_select, *self.dates, self.iteration_name}
+
+    def iterations(self) -> list[Iteration]:
+        return [week_iteration(self.iteration_start + dt.timedelta(weeks=i)) for i in range(self.iteration_weeks)]
+
+
+def week_iteration(start: dt.date) -> Iteration:
+    """'Week 52 (21-27 Dec 2026)', the title format of the repositories' due-date milestones."""
+    end = start + dt.timedelta(days=6)
+    week = start.isocalendar().week
+    if (start.year, start.month) == (end.year, end.month):
+        span = f"{start.day}-{end.day} {end:%b %Y}"
+    elif start.year == end.year:
+        span = f"{start.day} {start:%b}-{end.day} {end:%b %Y}"
+    else:
+        span = f"{start.day} {start:%b %Y}-{end.day} {end:%b %Y}"
+    return Iteration(f"Week {week} ({span})", start)
+
+
+def _options(raw: list[dict[str, str]]) -> tuple[SelectOption, ...]:
+    return tuple(SelectOption(o["name"], o.get("color", "GRAY"), o.get("description", "")) for o in raw)
+
+
+def load_project_spec(path: Path, m: Manifest) -> ProjectSpec:
+    raw = yaml.safe_load(path.read_text())
+    single = {name: _options(opts) for name, opts in raw.get("single_select", {}).items()}
+    repos = (*(c.name for c in m.components), m.hub)
+    # Component and Layer follow ecosystem.yml, so a new component needs no edit here.
+    hub = SelectOption(m.hub, "GRAY", "The hub: cross-cutting work, standards, documentation")
+    single["Component"] = (
+        *(SelectOption(c.name, "BLUE", f"{c.layer}: {c.summary}"[:200]) for c in m.components),
+        hub,
+    )
+    single["Layer"] = tuple(SelectOption(layer, "PURPLE", "") for layer in (*m.layers, CROSS_CUTTING))
+    it = raw.get("iteration", {})
+    start = it.get("start", dt.date.today())
+    sync = raw.get("sync", {})
+    views = tuple(
+        ViewSpec(
+            name=v["name"],
+            layout=v.get("layout", "table"),
+            filter=v.get("filter", ""),
+            fields=tuple(v.get("fields", [])),
+            columns=v.get("columns"),
+            group_by=v.get("group_by"),
+            sort_by=tuple(v["sort_by"]) if v.get("sort_by") else None,  # type: ignore[arg-type]
+        )
+        for v in raw.get("views", [])
+    )
+    return ProjectSpec(
+        title=raw["title"],
+        short_description=raw.get("short_description", ""),
+        public=bool(raw.get("public", False)),
+        readme=raw.get("readme", ""),
+        status=_options(raw.get("status", [])),
+        single_select=single,
+        dates=tuple(raw.get("dates", [])),
+        iteration_name=it.get("name", "Iteration"),
+        iteration_start=start if isinstance(start, dt.date) else dt.date.fromisoformat(str(start)),
+        iteration_weeks=int(it.get("weeks", 8)),
+        sync_pull_requests=bool(sync.get("pull_requests", False)),
+        skip_labels=tuple(sync.get("skip_labels", [])),
+        views=views,
+        repos=repos,
+        component_layers={**{c.name: c.layer for c in m.components}, m.hub: CROSS_CUTTING},
+    )
+
+
+def validate_project_spec(spec: ProjectSpec) -> list[str]:
+    errors: list[str] = []
+    names = ["Status", *spec.single_select, *spec.dates, spec.iteration_name]
+    for name, n in Counter(names).items():
+        if n > 1:
+            errors.append(f"project.yml: field {name!r} is defined {n} times")
+    for name in set(names) & (PROJECT_BUILTIN_FIELDS - {"Status"}):
+        errors.append(f"project.yml: {name!r} is a built-in field name")
+    for field, opts in [("Status", spec.status), *spec.single_select.items()]:
+        if not opts:
+            errors.append(f"project.yml: field {field!r} has no options")
+        for name, n in Counter(o.name for o in opts).items():
+            if n > 1:
+                errors.append(f"project.yml: {field} option {name!r} is listed {n} times")
+        for o in opts:
+            if o.color not in PROJECT_COLORS:
+                errors.append(f"project.yml: {field} option {o.name!r} has unknown color {o.color!r}")
+    if spec.status and spec.status[0].name != "Triage":
+        errors.append("project.yml: the first status must be Triage (sync sets it on new items)")
+    if spec.iteration_start.weekday() != 0:
+        errors.append(f"project.yml: iteration start {spec.iteration_start} is not a Monday")
+    known = spec.field_names
+    single = {"Status", *spec.single_select}
+    for name, n in Counter(v.name for v in spec.views).items():
+        if n > 1:
+            errors.append(f"project.yml: view {name!r} is listed {n} times")
+    for v in spec.views:
+        where = f"project.yml: view {v.name!r}"
+        if v.layout not in PROJECT_LAYOUTS:
+            errors.append(f"{where}: unknown layout {v.layout!r}")
+        for f in v.fields:
+            if f not in known:
+                errors.append(f"{where}: unknown field {f!r}")
+        if v.columns is not None and (v.layout != "board" or v.columns not in single):
+            errors.append(f"{where}: columns must be a single-select field of a board view")
+        if v.group_by is not None and v.group_by not in known:
+            errors.append(f"{where}: unknown group_by field {v.group_by!r}")
+        if v.sort_by is not None and (
+            len(v.sort_by) != 2 or v.sort_by[0] not in known or v.sort_by[1] not in ("asc", "desc")
+        ):
+            errors.append(f"{where}: sort_by must be [<field>, asc|desc]")
+    return errors
+
+
+# ---- GitHub state
+
+
+@dataclasses.dataclass(frozen=True)
+class ProjectField:
+    id: str
+    database_id: int
+    name: str
+    data_type: str
+    options: dict[str, str] = dataclasses.field(default_factory=dict)  # name -> option id
+    iterations: dict[str, tuple[str, dt.date, int]] = dataclasses.field(
+        default_factory=dict
+    )  # id -> (title, start, days)
+
+
+@dataclasses.dataclass(frozen=True)
+class ProjectState:
+    id: str | None
+    number: int | None
+    url: str | None
+    fields: dict[str, ProjectField]
+    views: frozenset[str]
+    repos: frozenset[str]
+    item_count: int
+
+    @classmethod
+    def new(cls) -> ProjectState:
+        """What a freshly created project looks like (GitHub's default Status options)."""
+        status = ProjectField("", 0, "Status", "SINGLE_SELECT", {"Todo": "", "In Progress": "", "Done": ""})
+        return cls(None, None, None, {"Status": status}, frozenset(), frozenset(), 0)
+
+
+@dataclasses.dataclass(frozen=True)
+class ProjectAction:
+    kind: str  # create-project | set-options | create-field | link-repo | create-view | warn
+    label: str
+    field: str = ""
+    view: ViewSpec | None = None
+
+
+def project_plan(spec: ProjectSpec, state: ProjectState, accessible_repos: set[str]) -> list[ProjectAction]:
+    """Everything that differs from project.yml. Never removes or renames anything."""
+    actions: list[ProjectAction] = []
+    if state.id is None:
+        actions.append(
+            ProjectAction("create-project", f"create project {spec.title!r} ({'public' if spec.public else 'private'})")
+        )
+    wanted: dict[str, tuple[SelectOption, ...]] = {"Status": spec.status, **spec.single_select}
+    for name, opts in wanted.items():
+        have = state.fields.get(name)
+        names = [o.name for o in opts]
+        if have is None:
+            actions.append(
+                ProjectAction("create-field", f"create single-select field {name}: {', '.join(names)}", name)
+            )
+        elif have.data_type != "SINGLE_SELECT":
+            actions.append(
+                ProjectAction("warn", f"field {name} exists as {have.data_type}, expected SINGLE_SELECT", name)
+            )
+        elif list(have.options) != names:
+            missing = [n for n in names if n not in have.options]
+            if state.item_count == 0:
+                actions.append(ProjectAction("set-options", f"set {name} options: {', '.join(names)}", name))
+            elif missing:
+                # Replacing options through the API can clear values already set on items.
+                actions.append(
+                    ProjectAction("warn", f"add {name} options in the project settings: {', '.join(missing)}", name)
+                )
+    for name in spec.dates:
+        if name not in state.fields:
+            actions.append(ProjectAction("create-field", f"create date field {name}", name))
+    if spec.iteration_name not in state.fields:
+        its = spec.iterations()
+        actions.append(
+            ProjectAction(
+                "create-field",
+                f"create iteration field {spec.iteration_name}: {len(its)} weekly iterations from {its[0].title}",
+                spec.iteration_name,
+            )
+        )
+    for repo in spec.repos:
+        if repo not in accessible_repos:
+            actions.append(ProjectAction("warn", f"repository {repo} is not accessible; not linked or synced"))
+        elif repo not in state.repos:
+            actions.append(ProjectAction("link-repo", f"link repository {repo}", repo))
+    for v in spec.views:
+        if v.name not in state.views:
+            actions.append(ProjectAction("create-view", f"create {v.layout} view {v.name!r}", view=v))
+    return actions
+
+
+def gh_graphql(query: str, **variables: Any) -> dict[str, Any]:
+    data = gh_api("graphql", method="POST", body={"query": query, "variables": variables})
+    if data.get("errors"):
+        raise GhError(0, "; ".join(e.get("message", str(e)) for e in data["errors"]))
+    return data["data"]
+
+
+_FIELDS_FRAGMENT = """
+  fields(first: 50) { nodes {
+    ... on ProjectV2FieldCommon { id databaseId name dataType }
+    ... on ProjectV2SingleSelectField { options { id name } }
+    ... on ProjectV2IterationField { configuration { iterations { id title startDate duration } } }
+  } }
+"""
+
+
+def _parse_fields(nodes: list[dict[str, Any]]) -> dict[str, ProjectField]:
+    fields: dict[str, ProjectField] = {}
+    for f in nodes:
+        if not f.get("name"):
+            continue
+        iterations = {
+            i["id"]: (i["title"], dt.date.fromisoformat(i["startDate"]), int(i["duration"]))
+            for i in (f.get("configuration") or {}).get("iterations", [])
+        }
+        fields[f["name"]] = ProjectField(
+            f["id"], int(f.get("databaseId") or 0), f["name"], f["dataType"],
+            {o["name"]: o["id"] for o in f.get("options", [])}, iterations,
+        )  # fmt: skip
+    return fields
+
+
+def fetch_project(org: str, title: str) -> ProjectState | None:
+    data = gh_graphql(
+        "query($org: String!, $q: String!) { organization(login: $org) {"
+        " projectsV2(first: 20, query: $q) { nodes { id number title url closed } } } }",
+        org=org,
+        q=title,
+    )
+    matches = [p for p in data["organization"]["projectsV2"]["nodes"] if p["title"] == title and not p["closed"]]
+    if not matches:
+        return None
+    if len(matches) > 1:
+        sys.exit(f"several open projects are titled {title!r}: " + ", ".join(p["url"] for p in matches))
+    p = matches[0]
+    data = gh_graphql(
+        "query($id: ID!) { node(id: $id) { ... on ProjectV2 {"
+        + _FIELDS_FRAGMENT
+        + " views(first: 50) { nodes { name } }"
+        " repositories(first: 50) { nodes { name } }"
+        " items(first: 1) { totalCount } } } }",
+        id=p["id"],
+    )["node"]
+    return ProjectState(
+        id=p["id"],
+        number=int(p["number"]),
+        url=p["url"],
+        fields=_parse_fields(data["fields"]["nodes"]),
+        views=frozenset(v["name"] for v in data["views"]["nodes"]),
+        repos=frozenset(r["name"] for r in data["repositories"]["nodes"]),
+        item_count=int(data["items"]["totalCount"]),
+    )
+
+
+def repo_node_ids(org: str, repos: tuple[str, ...]) -> dict[str, str]:
+    ids: dict[str, str] = {}
+    for name in repos:
+        data, status = gh_try(f"repos/{org}/{name}")
+        if status == 200 and data:
+            ids[name] = data["node_id"]
+    return ids
+
+
+def _view_body(v: ViewSpec, fields: dict[str, ProjectField]) -> dict[str, Any]:
+    def fid(name: str) -> int:
+        if name not in fields:
+            raise GhError(0, f"view {v.name!r}: field {name!r} does not exist in the project")
+        return fields[name].database_id
+
+    body: dict[str, Any] = {"name": v.name, "layout": v.layout}
+    if v.filter:
+        body["filter"] = v.filter
+    if v.fields and v.layout != "roadmap":
+        body["visible_fields"] = [fid(f) for f in v.fields]
+    if v.group_by:
+        body["group_by"] = [fid(v.group_by)]
+    if v.columns:
+        body["vertical_group_by"] = [fid(v.columns)]
+    if v.sort_by:
+        body["sort_by"] = [[fid(v.sort_by[0]), v.sort_by[1]]]
+    return body
+
+
+def apply_project_action(
+    org: str, spec: ProjectSpec, state: ProjectState, action: ProjectAction, repo_ids: dict[str, str]
+) -> None:
+    pid = state.id
+    if action.kind == "set-options":
+        opts = spec.status if action.field == "Status" else spec.single_select[action.field]
+        gh_graphql(
+            "mutation($f: ID!, $o: [ProjectV2SingleSelectFieldOptionInput!]) {"
+            " updateProjectV2Field(input: {fieldId: $f, singleSelectOptions: $o}) { clientMutationId } }",
+            f=state.fields[action.field].id,
+            o=[o.gql() for o in opts],
+        )
+    elif action.kind == "create-field":
+        name = action.field
+        create = (
+            "mutation($input: CreateProjectV2FieldInput!) { createProjectV2Field(input: $input) {"
+            " projectV2Field { ... on ProjectV2FieldCommon { id } } } }"
+        )
+        if name in spec.single_select:
+            inp: dict[str, Any] = {
+                "dataType": "SINGLE_SELECT",
+                "singleSelectOptions": [o.gql() for o in spec.single_select[name]],
+            }
+        elif name in spec.dates:
+            inp = {"dataType": "DATE"}
+        else:
+            its = spec.iterations()
+            inp = {
+                "dataType": "ITERATION",
+                "iterationConfiguration": {
+                    "startDate": its[0].start.isoformat(),
+                    "duration": 7,
+                    "iterations": [
+                        {"title": i.title, "startDate": i.start.isoformat(), "duration": i.days} for i in its
+                    ],
+                },
+            }
+        gh_graphql(create, input={"projectId": pid, "name": name, **inp})
+    elif action.kind == "link-repo":
+        gh_graphql(
+            "mutation($p: ID!, $r: ID!) { linkProjectV2ToRepository("
+            "input: {projectId: $p, repositoryId: $r}) { clientMutationId } }",
+            p=pid,
+            r=repo_ids[action.field],
+        )
+    elif action.kind == "create-view":
+        assert action.view is not None
+        gh_api(f"orgs/{org}/projectsV2/{state.number}/views", method="POST", body=_view_body(action.view, state.fields))
+    else:
+        raise ValueError(action.kind)
+
+
+def create_project(org: str, spec: ProjectSpec) -> None:
+    owner = gh_graphql("query($org: String!) { organization(login: $org) { id } }", org=org)["organization"]["id"]
+    pid = gh_graphql(
+        "mutation($o: ID!, $t: String!) { createProjectV2(input: {ownerId: $o, title: $t}) { projectV2 { id url } } }",
+        o=owner,
+        t=spec.title,
+    )["createProjectV2"]["projectV2"]["id"]
+    gh_graphql(
+        "mutation($p: ID!, $d: String, $r: String, $pub: Boolean) { updateProjectV2(input:"
+        " {projectId: $p, shortDescription: $d, readme: $r, public: $pub}) { clientMutationId } }",
+        p=pid,
+        d=spec.short_description,
+        r=spec.readme,
+        pub=spec.public,
+    )
+
+
+def cmd_project(m: Manifest, root: Path, args: argparse.Namespace) -> int:
+    spec = load_project_spec(root / "project.yml", m)
+    errors = validate_project_spec(spec)
+    if errors:
+        print("\n".join(f"error: {e}" for e in errors))
+        return 1
+    if args.action == "sync":
+        return project_sync(m, spec, apply=args.apply)
+    repo_ids = repo_node_ids(m.org, spec.repos)
+    state = fetch_project(m.org, spec.title) or ProjectState.new()
+    plan = project_plan(spec, state, set(repo_ids))
+    if state.url:
+        print(f"project: {state.url} ({state.item_count} items)")
+    if not plan:
+        print("project matches project.yml")
+        return 0
+    if not args.apply:
+        for a in plan:
+            print(f"{'warning' if a.kind == 'warn' else 'would'} {a.label}")
+        print("\nDry run. Re-run with --apply (needs `gh auth refresh -s project`).")
+        return 0
+    failed = 0
+    # Fields must exist before views refer to them, so apply in phases and re-read in between.
+    for phase in (("create-project",), ("set-options", "create-field"), ("link-repo", "create-view")):
+        for a in [a for a in plan if a.kind in phase]:
+            try:
+                if a.kind == "create-project":
+                    create_project(m.org, spec)
+                else:
+                    apply_project_action(m.org, spec, state, a, repo_ids)
+                print(f"done: {a.label}")
+            except GhError as exc:
+                failed += 1
+                print(f"FAILED: {a.label} ({exc})")
+        state = fetch_project(m.org, spec.title) or state
+        plan = project_plan(spec, state, set(repo_ids))
+    for a in plan:
+        if a.kind == "warn":
+            print(f"warning: {a.label}")
+    print(f"project: {state.url}")
+    return 1 if failed else 0
+
+
+# ---- sync of open issues
+
+
+@dataclasses.dataclass(frozen=True)
+class SyncIssue:
+    node_id: str
+    repo: str
+    number: int
+    title: str
+    due: dt.date | None  # milestone due date
+
+
+def sync_values(
+    issue: SyncIssue, current: dict[str, str], spec: ProjectSpec, iterations: list[Iteration]
+) -> dict[str, str]:
+    """Field values to set on an item. Fills empty fields only; never overwrites what people set."""
+    out: dict[str, str] = {}
+    if not current.get("Status"):
+        out["Status"] = spec.status[0].name
+    if not current.get("Component") and issue.repo in spec.component_layers:
+        out["Component"] = issue.repo
+    if not current.get("Layer") and issue.repo in spec.component_layers:
+        out["Layer"] = spec.component_layers[issue.repo]
+    if issue.due is not None:
+        if "Target date" in spec.dates and not current.get("Target date"):
+            out["Target date"] = issue.due.isoformat()
+        if not current.get(spec.iteration_name):
+            week = next((i for i in iterations if i.start <= issue.due <= i.end), None)
+            if week is not None:
+                out[spec.iteration_name] = week.title
+    return out
+
+
+def open_issues(org: str, repo: str, spec: ProjectSpec) -> list[SyncIssue]:
+    issues = gh_api(f"repos/{org}/{repo}/issues?state=open&per_page=100", paginate=True) or []
+    out = []
+    for i in issues:
+        if "pull_request" in i and not spec.sync_pull_requests:
+            continue
+        if {lb["name"] for lb in i.get("labels", [])} & set(spec.skip_labels):
+            continue
+        due = (i.get("milestone") or {}).get("due_on")
+        out.append(
+            SyncIssue(i["node_id"], repo, i["number"], i["title"], dt.date.fromisoformat(due[:10]) if due else None)
+        )
+    return out
+
+
+def project_items(project_id: str) -> dict[str, tuple[str, dict[str, str]]]:
+    """content node id -> (item id, {field name: value})."""
+    items: dict[str, tuple[str, dict[str, str]]] = {}
+    cursor = None
+    while True:
+        data = gh_graphql(
+            "query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 {"
+            " items(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { id"
+            " content { ... on Issue { id } ... on PullRequest { id } }"
+            " fieldValues(first: 30) { nodes {"
+            " ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2FieldCommon { name } } }"
+            " ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { name } } }"
+            " ... on ProjectV2ItemFieldIterationValue { title field { ... on ProjectV2FieldCommon { name } } }"
+            " } } } } } } }",
+            id=project_id,
+            after=cursor,
+        )["node"]["items"]
+        for n in data["nodes"]:
+            content = n.get("content") or {}
+            if not content.get("id"):
+                continue  # draft issue or redacted item
+            values = {
+                v["field"]["name"]: v.get("name") or v.get("date") or v.get("title") or ""
+                for v in n["fieldValues"]["nodes"]
+                if v.get("field")
+            }
+            items[content["id"]] = (n["id"], values)
+        if not data["pageInfo"]["hasNextPage"]:
+            return items
+        cursor = data["pageInfo"]["endCursor"]
+
+
+def _field_value(field: ProjectField, value: str) -> dict[str, str]:
+    if field.data_type == "SINGLE_SELECT":
+        if value not in field.options:
+            raise GhError(0, f"{field.name} has no option {value!r}")
+        return {"singleSelectOptionId": field.options[value]}
+    if field.data_type == "DATE":
+        return {"date": value}
+    if field.data_type == "ITERATION":
+        ids = [i for i, (title, _, _) in field.iterations.items() if title == value]
+        if not ids:
+            raise GhError(0, f"{field.name} has no iteration {value!r}")
+        return {"iterationId": ids[0]}
+    raise GhError(0, f"cannot set {field.data_type} field {field.name}")
+
+
+def project_sync(m: Manifest, spec: ProjectSpec, *, apply: bool) -> int:
+    state = fetch_project(m.org, spec.title)
+    if state is None or state.id is None:
+        print(f"project {spec.title!r} does not exist; run `lx_eco.py project --apply` first")
+        return 1
+    iterations = [
+        Iteration(title, start, days)
+        for title, start, days in (
+            state.fields[spec.iteration_name].iterations.values() if spec.iteration_name in state.fields else []
+        )
+    ]
+    items = project_items(state.id)
+    added = updated = failed = 0
+    for repo in spec.repos:
+        try:
+            issues = open_issues(m.org, repo, spec)
+        except GhError as exc:
+            print(f"{repo}: skipped ({exc.status or exc})")
+            continue
+        for issue in issues:
+            ref = f"{repo}#{issue.number}"
+            item_id, current = items.get(issue.node_id, (None, {}))
+            values = sync_values(issue, current, spec, iterations)
+            if item_id is None:
+                added += 1
+            elif values:
+                updated += 1
+            else:
+                continue
+            summary = ", ".join(f"{k}={v}" for k, v in values.items())
+            if not apply:
+                print(f"would {'add' if item_id is None else 'update'} {ref} {summary}".rstrip())
+                continue
+            try:
+                if item_id is None:
+                    item_id = gh_graphql(
+                        "mutation($p: ID!, $c: ID!) { addProjectV2ItemById("
+                        "input: {projectId: $p, contentId: $c}) { item { id } } }",
+                        p=state.id,
+                        c=issue.node_id,
+                    )["addProjectV2ItemById"]["item"]["id"]
+                for name, value in values.items():
+                    field = state.fields[name]
+                    gh_graphql(
+                        "mutation($p: ID!, $i: ID!, $f: ID!, $v: ProjectV2FieldValue!) { updateProjectV2ItemFieldValue("
+                        "input: {projectId: $p, itemId: $i, fieldId: $f, value: $v}) { clientMutationId } }",
+                        p=state.id,
+                        i=item_id,
+                        f=field.id,
+                        v=_field_value(field, value),
+                    )
+                print(f"{ref}: {summary or 'added'}")
+            except (GhError, KeyError) as exc:
+                failed += 1
+                print(f"{ref}: FAILED ({exc})")
+    print(f"\n{added} to add, {updated} to update" + (f", {failed} failed" if failed else ""))
+    if not apply:
+        print("Dry run. Re-run with --apply.")
+    return 1 if failed else 0
+
+
 # --------------------------------------------------------------------------- docs
 
 # Inline targets "](target)" (also inside nested badge links) and reference definitions "[x]: target".
@@ -1501,6 +2132,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--write", action="store_true")
 
     sp = add("settings", cmd_settings, "show or apply recommended repository security settings")
+    sp.add_argument("--apply", action="store_true")
+
+    sp = add("project", cmd_project, "create/update the ecosystem GitHub Project from project.yml", components=False)
+    sp.add_argument("action", nargs="?", choices=["setup", "sync"], default="setup", help="sync: add open issues")
     sp.add_argument("--apply", action="store_true")
 
     add("docs", cmd_docs, "generate the component pages of the documentation vault", components=False)
