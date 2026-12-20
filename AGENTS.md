@@ -10,6 +10,7 @@ as git submodules under `components/`.
 |---|---|---|
 | `ecosystem.yml` | Components, layers, dependencies; source of truth | yes |
 | `components/<name>/` | Submodule checkout of a component at its hub pin | only on a branch of that component, pushed to that repository |
+| `project.yml` | Fields and views of the org-wide GitHub Project; apply with `lx-eco project` | yes |
 | `standards/` | Canonical BRANCHING.md, SECURITY.md template, workflow callers | yes; roll out with `lx-eco standards --write` |
 | `.github/workflows/reusable-*.yml` | CI/security logic called by every component | yes; affects all components on their next run |
 | `scripts/lx_eco.py` | Maintenance CLI | yes; add tests in `tests/` |

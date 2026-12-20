@@ -11,6 +11,7 @@ in the hub and applied to every component:
 | Reusable CI and security workflows | `.github/workflows/reusable-*.yml` | [[quality\|Quality and CI]], [[security\|Security]] |
 | Daily promotion of `prototype` to `main` (no releases) | `reusable-promote.yml`, `standards/workflows/promote.yml` | [[promotion\|Daily promotion to main]] |
 | Automated dependency updates | generated `dependabot.yml`, lockfile maintenance | [[maintenance/dependencies\|Dependencies]] |
+| Ecosystem project board (planning across repositories) | `project.yml`, `lx-eco project` | [[project-board\|Ecosystem project board]] |
 | Weekly health report | `health.yml`, `lx-eco report` | [[recurring-tasks\|Recurring tasks]] |
 | Component documentation in the vault | `lx-eco docs`, `docs-refresh.yml` | [[component-docs\|Component documentation]] |
 

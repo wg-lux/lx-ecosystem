@@ -22,7 +22,7 @@ and where the input comes from.
 |---|---|---|---|
 | weekly (Mon) | Work through the health issue: alerts, failing workflows, stale PRs | `ecosystem-health` issue | 30 min |
 | weekly (Mon) | Review and merge Dependabot PRs into `prototype` | PR list filtered by `dependencies` | 30 min |
-| weekly | Triage new issues and Discussions; transfer code issues to components | project board, *Triage* column | 20 min |
+| weekly (Mon) | Triage new issues and plan the week; transfer code issues to components | [[project-board\|project board]], *Triage* and *This week* views | 20 min |
 | monthly | Ecosystem release if pins changed ([[releases\|checklist]]) | `lx-eco status` | 1 h |
 | monthly | Merge lockfile-maintenance PRs after CI | PRs | 15 min |
 | quarterly | Review standards (`standards/`), reusable workflows and action versions; roll out drift | `lx-eco standards` | 2 h |

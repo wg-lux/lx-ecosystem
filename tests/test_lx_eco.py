@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+from collections import Counter
 from pathlib import Path, PurePosixPath
 
 import lx_eco
@@ -392,3 +393,150 @@ def test_ambiguous_short_links_are_reported_but_root_paths_win(tmp_path):
     write(tmp_path, "index.md", "---\ntitle: I\n---\n[[x]] [[notes/x]]\n")
     errors = lx_eco.check_vault(tmp_path)
     assert errors == ["docs/index.md: ambiguous link [[x]]; use the path, e.g. [[folder/x]]"]
+
+
+# ----------------------------------------------------------------- project
+
+
+def real_project_spec():
+    m = lx_eco.Manifest.load(ROOT / "ecosystem.yml")
+    return lx_eco.load_project_spec(ROOT / "project.yml", m)
+
+
+def test_real_project_spec_is_valid():
+    spec = real_project_spec()
+    assert lx_eco.validate_project_spec(spec) == []
+    assert [o.name for o in spec.single_select["Component"]][-1] == "lx-ecosystem"
+    assert "endoreg-db" in [o.name for o in spec.single_select["Component"]]
+    assert [o.name for o in spec.single_select["Layer"]][-1] == lx_eco.CROSS_CUTTING
+    assert spec.repos[-1] == "lx-ecosystem"
+
+
+def test_week_iteration_titles_match_milestones():
+    import datetime as dt
+
+    assert lx_eco.week_iteration(dt.date(2026, 12, 21)).title == "Week 52 (21-27 Dec 2026)"
+    assert lx_eco.week_iteration(dt.date(2026, 12, 28)).title == "Week 53 (28 Dec 2026-3 Jan 2027)"
+    assert lx_eco.week_iteration(dt.date(2027, 1, 25)).title == "Week 4 (25-31 Jan 2027)"
+    assert lx_eco.week_iteration(dt.date(2027, 3, 29)).title == "Week 13 (29 Mar-4 Apr 2027)"
+
+
+def test_project_spec_validation_catches_mistakes():
+    spec = real_project_spec()
+    bad_view = lx_eco.ViewSpec("X", "kanban", "", ("Nope",), "Target date", "Missing", ("Priority", "up"))
+    broken = dataclasses_replace(
+        spec,
+        views=(*spec.views, bad_view, spec.views[0]),
+        status=spec.status[1:],
+        iteration_start=spec.iteration_start.replace(day=22),
+        single_select={**spec.single_select, "Priority": (lx_eco.SelectOption("P0", "TEAL", ""),) * 2},
+    )
+    errors = "\n".join(lx_eco.validate_project_spec(broken))
+    for expected in (
+        "unknown layout 'kanban'",
+        "unknown field 'Nope'",
+        "columns must be a single-select field",
+        "unknown group_by field 'Missing'",
+        "sort_by must be",
+        "view 'Triage' is listed 2 times",
+        "first status must be Triage",
+        "is not a Monday",
+        "unknown color 'TEAL'",
+        "option 'P0' is listed 2 times",
+    ):
+        assert expected in errors
+
+
+def dataclasses_replace(obj, **changes):
+    import dataclasses
+
+    return dataclasses.replace(obj, **changes)
+
+
+def test_project_plan_for_new_project_creates_everything():
+    spec = real_project_spec()
+    plan = lx_eco.project_plan(spec, lx_eco.ProjectState.new(), set(spec.repos) - {"lx-ai"})
+    kinds = Counter(a.kind for a in plan)
+    assert plan[0].kind == "create-project"
+    assert kinds["create-view"] == len(spec.views)
+    assert kinds["link-repo"] == len(spec.repos) - 1
+    assert any(a.kind == "warn" and "lx-ai" in a.label for a in plan)
+    assert any(a.kind == "set-options" and a.field == "Status" for a in plan)
+    created = {a.field for a in plan if a.kind == "create-field"}
+    assert created == {*spec.single_select, *spec.dates, spec.iteration_name}
+
+
+def test_project_plan_is_empty_when_project_matches():
+    spec = real_project_spec()
+    fields = {
+        name: lx_eco.ProjectField(name, 1, name, "SINGLE_SELECT", {o.name: o.name for o in opts})
+        for name, opts in [("Status", spec.status), *spec.single_select.items()]
+    }
+    for name in spec.dates:
+        fields[name] = lx_eco.ProjectField(name, 1, name, "DATE")
+    fields[spec.iteration_name] = lx_eco.ProjectField(spec.iteration_name, 1, spec.iteration_name, "ITERATION")
+    state = lx_eco.ProjectState("P", 1, "u", fields, frozenset(v.name for v in spec.views), frozenset(spec.repos), 10)
+    assert lx_eco.project_plan(spec, state, set(spec.repos)) == []
+
+    # With items on the board, missing options are reported, never replaced through the API.
+    comp = fields["Component"]
+    fields["Component"] = dataclasses_replace(comp, options={k: v for k, v in comp.options.items() if k != "lx-ai"})
+    plan = lx_eco.project_plan(spec, dataclasses_replace(state, fields=fields), set(spec.repos))
+    assert [(a.kind, a.field) for a in plan] == [("warn", "Component")]
+    assert "lx-ai" in plan[0].label
+
+
+def test_sync_values_fill_only_empty_fields():
+    import datetime as dt
+
+    spec = real_project_spec()
+    weeks = spec.iterations()
+    issue = lx_eco.SyncIssue("I_1", "endoreg-db", 7, "t", dt.date(2026, 12, 27))
+    assert lx_eco.sync_values(issue, {}, spec, weeks) == {
+        "Status": "Triage",
+        "Component": "endoreg-db",
+        "Layer": "platform",
+        "Target date": "2026-12-27",
+        "Week": "Week 52 (21-27 Dec 2026)",
+    }
+    current = {"Status": "In progress", "Component": "luxnix", "Layer": "x", "Target date": "2027-01-10", "Week": "w"}
+    assert lx_eco.sync_values(issue, current, spec, weeks) == {}
+
+    hub_issue = lx_eco.SyncIssue("I_2", "lx-ecosystem", 1, "t", None)
+    assert lx_eco.sync_values(hub_issue, {"Status": "Backlog"}, spec, weeks) == {
+        "Component": "lx-ecosystem",
+        "Layer": lx_eco.CROSS_CUTTING,
+    }
+
+
+def test_view_body_uses_field_database_ids():
+    spec = real_project_spec()
+    fields = {n: lx_eco.ProjectField(n, i, n, "SINGLE_SELECT") for i, n in enumerate(sorted(spec.field_names), 1)}
+    board = next(v for v in spec.views if v.layout == "board")
+    body = lx_eco._view_body(board, fields)
+    assert body["layout"] == "board"
+    assert body["vertical_group_by"] == [fields["Status"].database_id]
+    assert body["visible_fields"] == [fields[f].database_id for f in board.fields]
+    roadmap = next(v for v in spec.views if v.layout == "roadmap")
+    assert "visible_fields" not in lx_eco._view_body(roadmap, fields)
+    with pytest.raises(lx_eco.GhError):
+        lx_eco._view_body(board, {})
+
+
+def test_project_spec_default_iteration_start_is_a_monday(tmp_path):
+    raw = yaml.safe_load((ROOT / "project.yml").read_text())
+    del raw["iteration"]["start"]
+    (tmp_path / "project.yml").write_text(yaml.safe_dump(raw))
+    m = lx_eco.Manifest.load(ROOT / "ecosystem.yml")
+    spec = lx_eco.load_project_spec(tmp_path / "project.yml", m)
+    assert spec.iteration_start.weekday() == 0
+    assert lx_eco.validate_project_spec(spec) == []
+
+
+def test_project_spec_rejects_generated_fields_in_single_select(tmp_path):
+    raw = yaml.safe_load((ROOT / "project.yml").read_text())
+    raw["single_select"]["Layer"] = [{"name": "custom", "color": "GRAY"}]
+    (tmp_path / "project.yml").write_text(yaml.safe_dump(raw))
+    m = lx_eco.Manifest.load(ROOT / "ecosystem.yml")
+    errors = lx_eco.validate_project_spec(lx_eco.load_project_spec(tmp_path / "project.yml", m))
+    assert errors == ["project.yml: remove single_select Layer; its options are generated from ecosystem.yml"]
