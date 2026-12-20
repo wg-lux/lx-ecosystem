@@ -90,8 +90,14 @@ sync* → Run workflow; by hand it is a dry run unless you untick *dry-run*. The
 job summary lists what was added or prefilled. It never creates or changes
 fields, options or views: run `project --apply` locally for that.
 
-It needs the hub secret `LX_PROJECT_TOKEN`; without it the run fails. The
-default `GITHUB_TOKEN` cannot reach organization projects. Use a fine-grained
+It needs the secret `LX_PROJECT_TOKEN` in the hub environment
+`project-sync`; without it the run fails. The default `GITHUB_TOKEN` cannot
+reach organization projects. Create the environment under Settings →
+Environments, set *Deployment branches* to the default branch only and store the
+secret there, not as a repository secret. A repository secret would be readable
+by any workflow pushed on a branch; the environment keeps the token with
+reviewed code. The job also refuses to run from any other branch, so a manual
+run must be started from the default branch. Use a fine-grained
 token owned by `wg-lux` (or a GitHub App installed on the organization) with:
 
 - organization permission *Projects*: read and write;
