@@ -152,20 +152,41 @@ def test_detect_ecosystems_skips_vendored_and_nested_submodules(tmp_path):
     }
 
 
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
 def test_detect_ecosystems_ignores_orphaned_submodule_entries(tmp_path):
     # endoreg-db kept a .gitmodules entry (one commented out, one active) after its
     # lx-data-models gitlink was removed; Dependabot then failed with "not found".
     repo = tmp_path / "orphan"
     (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / ".github" / "workflows" / "ci.yml").write_text("")
     (repo / ".gitmodules").write_text(
         '# [submodule "old"]\n# \tpath = old\n'
         '[submodule "lx-data-models"]\n\tpath = lx-data-models\n\turl = https://example.invalid/x\n'
+        '[submodule "spaced"]\n\tpath = "vendor/my models"\n\turl = https://example.invalid/y\n'
     )
+    _git(repo.parent, "init", "-q", str(repo))
+    _git(repo, "add", ".gitmodules", ".github")
+    # A local checkout at the old path is not a submodule: the index has no gitlink.
+    (repo / "lx-data-models").mkdir()
     assert lx_eco.declared_submodules(repo) == []
     assert "gitsubmodule" not in lx_eco.detect_ecosystems(repo)
-    (repo / "lx-data-models").mkdir()
-    assert lx_eco.declared_submodules(repo) == ["lx-data-models"]
+
+    sha = "0" * 39 + "1"
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{sha},vendor/my models")
+    assert lx_eco.declared_submodules(repo) == ["vendor/my models"]
     assert lx_eco.detect_ecosystems(repo)["gitsubmodule"] == ["/"]
+
+
+def test_declared_submodules_without_index_uses_directories(tmp_path):
+    repo = tmp_path / "plain"
+    repo.mkdir()
+    (repo / ".gitmodules").write_text('[submodule "m"]\n\tpath = "my models"\n\turl = https://example.invalid/x\n')
+    assert lx_eco.declared_submodules(repo) == []
+    (repo / "my models").mkdir()
+    assert lx_eco.declared_submodules(repo) == ["my models"]
 
 
 def test_rendered_dependabot_is_valid_yaml_with_policy(tmp_path):
