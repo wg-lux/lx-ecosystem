@@ -21,7 +21,7 @@ repositories, so it only ran on a maintainer's workstation.
 
 The hub is the single home. [[documentation-governance\|Documentation
 governance]] holds the rules and the canonical-topic registry for all
-components, and the shared [[quality\|Docs workflow]] enforces what can be
+components, and the shared [[quality\|Docs check workflow]] enforces what can be
 checked automatically. endoreg-db removes its policy file, checker, page and
 pre-commit hook, and retires its `Documentation` feature.
 
