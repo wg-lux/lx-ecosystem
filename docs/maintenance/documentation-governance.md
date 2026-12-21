@@ -16,7 +16,7 @@ Every component provides:
 |---|---|
 | `README.md` | What the component is, install, quick start, link to `docs/` |
 | `AGENTS.md` | Contribution and safety rules, required reading and checks; `CLAUDE.md` contains only `@AGENTS.md` |
-| `docs/` | Guides, reference and runbooks, checked by the shared [[quality\|Docs workflow]] |
+| `docs/` | Guides, reference and runbooks, checked by the shared [[quality\|Docs check workflow]] |
 | `BRANCHING.md` | Copy of `standards/BRANCHING.md`, rolled out by `lx-eco standards --write` |
 
 ## Writing rules

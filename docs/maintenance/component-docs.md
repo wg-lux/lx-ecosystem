@@ -50,7 +50,7 @@ Plain Markdown works as it is. To make pages look good in the vault and on the s
    specific hosts belong in the private `wg-lux/docs` vault
    ([[0004-host-details-in-private-vault\|ADR 0004]]).
 6. Check pages locally by running `python3 <hub checkout>/scripts/docs_check.py`
-   in the component root; the `Docs` workflow runs the same check on every
+   in the component root; the `Docs check` workflow runs the same check on every
    pull request that changes Markdown.
 
 Which page is the source for a topic shared by several components, and how

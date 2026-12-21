@@ -12,7 +12,7 @@ improvements made in the hub reach every component on its next run.
 | `reusable-security.yml` | **every component** (via `standards/workflows/security.yml`) | dependency review, OSV-Scanner, TruffleHog, zizmor, actionlint, CodeQL, Scorecard |
 | `reusable-branch-policy.yml` | every component (via `standards/workflows/branch-policy.yml`) | PRs to `main` only from `prototype`, `release/*`, `hotfix/*`, `dependabot/*` |
 | `reusable-promote.yml` | every component (via `standards/workflows/promote.yml`) | daily fast-forward of `main` to the newest green `prototype` commit; no builds, no releases; callers pin it by SHA ([[promotion\|Daily promotion]]) |
-| `reusable-docs.yml` | every component (via `standards/workflows/docs.yml`) | relative links resolve, forbidden content (private agent links), host-specific details as warnings ([[0004-host-details-in-private-vault\|ADR 0004]]), long pages as warnings; runs `scripts/docs_check.py` |
+| `reusable-docs.yml` | every component (via `standards/workflows/docs-check.yml`) | relative links resolve, forbidden content (private agent links), host-specific details as warnings ([[0004-host-details-in-private-vault\|ADR 0004]]), long pages as warnings; runs `scripts/docs_check.py` |
 | `reusable-devenv.yml` | components with `ci:*` devenv tasks | Nix + devenv cache, runs the tasks you name |
 | `reusable-python.yml` | uv projects without devenv CI | `uv lock --check`, ruff, pyright, pytest |
 | `reusable-rust.yml` | Rust crates | rustfmt, clippy `-D warnings`, tests, cargo-deny |
