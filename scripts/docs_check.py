@@ -38,7 +38,8 @@ DEFAULT_FORBID = (r"codex://threads/",)
 # Host-specific details: public docs describe procedures generically; host runbooks,
 # logs and addresses live in the private wg-lux/docs vault (decided 2026-12-20).
 INTERNAL = (
-    r"/home/[a-z_][a-z0-9_-]*/(?!\.\.\.)",  # "/home/admin/..." in prose names the pattern
+    # Absolute only: "modules/home/roles/" is a repository path. "/home/admin/..." in prose names the pattern.
+    r"(?<![\w.~-])/home/[a-z_][a-z0-9_-]*/(?!\.\.\.)",
     r"\b10\.(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){2}\b",
     r"\b172\.(?:1[6-9]|2\d|3[01])(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){2}\b",
     r"\b192\.168(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){2}\b",
