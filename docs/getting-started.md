@@ -20,6 +20,10 @@ git checkout v2026.12.0                         # an ecosystem release, for repr
 git submodule update --init --depth 1           # all components (~0.5 GB)
 ```
 
+GitHub Desktop always clones recursively, including submodules nested inside the
+components. If that fails with `No url found for submodule path`, use the commands
+above, then add the folder with **File > Add local repository**.
+
 Fetch only what you need:
 
 ```bash
