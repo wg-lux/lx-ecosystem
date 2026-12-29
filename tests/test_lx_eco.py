@@ -52,6 +52,25 @@ def test_unknown_dependency_and_layer():
     assert "unknown component 'ghost'" in errors
 
 
+def test_dependabot_hold_needs_known_ecosystem_and_reason():
+    hold = {"ecosystem": "pip", "package": "torchaudio", "reason": " "}
+    m = manifest(
+        components=[
+            {
+                "name": "x",
+                "layer": "services",
+                "languages": [],
+                "summary": "x",
+                "depends_on": [],
+                "dependabot_hold": [hold],
+            }
+        ]
+    )
+    errors = "\n".join(lx_eco.validate_manifest(m))
+    assert "unknown ecosystem 'pip'" in errors
+    assert "torchaudio needs a reason" in errors
+
+
 def test_lower_layer_must_not_depend_on_higher_layer():
     m = manifest(
         components=[
@@ -235,6 +254,18 @@ def test_rendered_dependabot_is_valid_yaml_with_policy(tmp_path):
     assert all(by_eco[e]["allow"] == [{"dependency-type": "all"}] for e in ("uv", "cargo", "npm"))
     assert "allow" not in by_eco["github-actions"]
     assert by_eco["cargo"]["directories"] == ["/rust"]
+    assert all("ignore" not in u for u in cfg["updates"])
+
+
+def test_held_dependency_is_ignored_in_its_ecosystem_only(tmp_path):
+    hold = lx_eco.Hold(ecosystem="uv", package="torchaudio", reason="Follows torch.")
+    text = lx_eco.render_dependabot(
+        make_repo(tmp_path), target_branch="prototype", timezone="Europe/Berlin", holds=(hold,)
+    )
+    by_eco = {u["package-ecosystem"]: u for u in yaml.safe_load(text)["updates"]}
+    assert by_eco["uv"]["ignore"] == [{"dependency-name": "torchaudio"}]
+    assert "# Follows torch." in text
+    assert all("ignore" not in u for name, u in by_eco.items() if name != "uv")
 
 
 # ----------------------------------------------------------------- standards & docs
