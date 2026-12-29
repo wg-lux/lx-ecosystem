@@ -23,7 +23,10 @@ A run:
    nothing, even when `prototype` has nothing new.
 2. Walks the newest 30 `prototype` commits and picks the first whose check runs
    and commit statuses have all finished successfully (skipped and neutral
-   count as success). Commits with no check runs are never promoted. If the
+   count as success). Commits with no check runs are never promoted. GitHub
+   attaches Dependabot's own update jobs to the newest commit as a check run
+   named `Dependabot`; it is always ignored, because it does not test the
+   commit. Do not give a CI job that name. If the
    repository variable `LX_PROMOTE_REQUIRED_CHECKS` lists check names (one per
    line, for example the main CI jobs), the standard caller passes it as the
    `required-checks` input and each must be present and successful, so a
