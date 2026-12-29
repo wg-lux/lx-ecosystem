@@ -87,6 +87,10 @@ components:
     languages: [python, typescript]
     summary: Reporting and annotation platform (Django + Vue) for reviewing and correcting model output.
     depends_on: [endoreg-db, lx-anonymizer, lx-data-models]
+    dependabot_hold:
+      - ecosystem: uv
+        package: torchaudio
+        reason: Must equal the torch release that endoreg-db pins; bump both together.
 
   - name: luxnix
     package: lx-administration

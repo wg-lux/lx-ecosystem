@@ -24,6 +24,18 @@ All generated configurations share one policy:
 | PR limit | 5 per ecosystem | |
 | labels | `dependencies` | project board filtering |
 
+### Holding a dependency back
+
+When another component decides a version, Dependabot would propose an update that
+can only fail. List such a package under `dependabot_hold` of the component in
+`ecosystem.yml`, with its ecosystem and a reason, then run
+`lx-eco dependabot --write <name>`. The generated file gets an `ignore` entry with
+the reason as a comment. A held package gets no version updates at all, including
+fixes, so bump it by hand together with the component that decides its version.
+
+Currently held: `torchaudio` in lx-annotate, which must equal the torch release
+that endoreg-db pins.
+
 ### Why security updates are off
 
 GitHub opens Dependabot *security* updates against the default branch and
