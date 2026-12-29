@@ -14,12 +14,12 @@ depends_on:
 used_by: []
 docs_pages: 0
 repository: https://github.com/wg-lux/lx-report-parser
-hub_pin: f71bb45e3
+hub_pin: ac3dc63ce
 generated: true
 ---
 
 > [!info] Generated page
-> Built by `lx-eco docs` from `ecosystem.yml` and the README of [wg-lux/lx-report-parser](https://github.com/wg-lux/lx-report-parser) at the hub pin (f71bb45e3). Edit those sources, not this page.
+> Built by `lx-eco docs` from `ecosystem.yml` and the README of [wg-lux/lx-report-parser](https://github.com/wg-lux/lx-report-parser) at the hub pin (ac3dc63ce). Edit those sources, not this page.
 
 LLM-backed parser that extracts lx-data-models concepts from free-text reports.
 
