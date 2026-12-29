@@ -1,7 +1,7 @@
 ---
 title: Usage
 component: lx-ai
-source: https://github.com/wg-lux/lx-ai/blob/f6c3305206db1f5396e21a3858202473d5073aed/docs/guides/pydantic-cheatsheet.md
+source: https://github.com/wg-lux/lx-ai/blob/2d51cfb7fba2dd75b0f5892414d360a60ebc2bfb/docs/guides/pydantic-cheatsheet.md
 generated: true
 ---
 
