@@ -36,9 +36,6 @@ carry each step of the clinical workflow.
 
 - `endoreg-db` depends on the `lx-ai-core` package, whose repository is not part
   of `ecosystem.yml` yet. Clarify where it is developed and add it.
-- The pinned `lx-report-parser` records `lx-data-models` as a git submodule
-  without a `.gitmodules` entry, so recursive clones of the hub fail.
-  [lx-report-parser#2](https://github.com/wg-lux/lx-report-parser/pull/2) adds
-  the entry; move the pin once it is merged.
 - `lx-ai` is pinned to an untagged `prototype` commit, because its latest tag
-  (`v0.1.4`) has the same defect. Pin the next release tag once it exists.
+  (`v0.1.4`) has a nested submodule without a `.gitmodules` entry, which breaks
+  recursive clones of the hub. Pin the next release tag once it exists.
