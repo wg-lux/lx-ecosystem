@@ -106,3 +106,16 @@ def test_main_exit_status(tmp_path, capsys):
 def test_elided_home_path_in_prose_is_allowed(tmp_path):
     root = repo(tmp_path, {"a.md": "Files still point to `/home/admin/...` paths."})
     assert docs_check.run(root, [], 0, (), internal="error") == []
+
+
+def test_repository_paths_under_a_home_folder_are_allowed(tmp_path):
+    text = "See `modules/home/roles/` and modules/home/cli/x.nix and ./home/admin/x.\n"
+    root = repo(tmp_path, {"a.md": text})
+    assert docs_check.run(root, [], 0, (), internal="error") == []
+
+
+def test_absolute_home_paths_are_still_flagged(tmp_path):
+    text = "cd /home/admin/luxnix\nflake git+file:///home/admin/luxnix and `/home/admin/x`\n"
+    root = repo(tmp_path, {"a.md": text})
+    findings = docs_check.run(root, [], 0, (), internal="error")
+    assert [f.line for f in findings] == [1, 2]
